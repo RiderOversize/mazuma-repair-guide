@@ -9,6 +9,15 @@ import {
   type Symptom,
   type MasterDataMapping
 } from "./types";
+import {
+  type MockAnnouncement,
+  type AnnouncementType,
+  type MockTechVideo,
+  type VideoChapter,
+  sortAnnouncementsForDisplay,
+  sortVideosForDisplay,
+  parseDurationToSeconds,
+} from "./portal-types";
 
 export interface RepairFeedback {
   id: string
@@ -56,7 +65,7 @@ export function parseUsersFromRows(allRows: any[][]): AuthUser[] {
     let accessibleMenus: string[] | undefined = undefined;
     if (obj.accessibleMenus !== undefined && obj.accessibleMenus !== null) {
       const raw = String(obj.accessibleMenus).trim();
-      const VALID_MENU_IDS = ["dashboard", "guides", "master-data", "media", "users", "settings", "preview"];
+      const VALID_MENU_IDS = ["dashboard", "guides", "master-data", "media", "portal-content", "users", "settings", "preview"];
       if (raw === "none" || raw === "-") {
         accessibleMenus = [];
       } else if (raw !== "") {
@@ -341,4 +350,161 @@ export function parseMasterDataMappingsFromRows(allRows: any[][]): MasterDataMap
       createdAt: obj.createdAt || new Date().toISOString()
     } as MasterDataMapping;
   });
+}
+
+// ---------------------------------------------------------------------------
+// Announcements & Tech Videos Parsers
+// ---------------------------------------------------------------------------
+function parseJsonOrLines(raw: any): string[] {
+  const s = String(raw ?? "").trim();
+  if (!s) return [];
+  if (s.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(s);
+      if (Array.isArray(parsed)) return parsed.map((x) => String(x)).filter(Boolean);
+    } catch {}
+  }
+  return s.split(/\r?\n|\|/).map((x) => x.trim()).filter(Boolean);
+}
+
+function parseCommaList(raw: any): string[] {
+  const s = String(raw ?? "").trim();
+  if (!s) return [];
+  if (s.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(s);
+      if (Array.isArray(parsed)) return parsed.map((x) => String(x).trim()).filter(Boolean);
+    } catch {}
+  }
+  return s.split(",").map((x) => x.trim()).filter(Boolean);
+}
+
+export function parseAnnouncementsFromRows(allRows: any[][]): MockAnnouncement[] {
+  if (!allRows || allRows.length <= 1) return [];
+  const headers = allRows[0] || [];
+  const rows = allRows.slice(1);
+  const items: MockAnnouncement[] = [];
+
+  rows.forEach((r, idx) => {
+    const obj = mapRowToObject(headers, r);
+    const title = String(obj.title || "").trim();
+    if (!title) return;
+
+    const rawType = String(obj.type || "news").trim().toLowerCase();
+    const validTypes: AnnouncementType[] = ["urgent", "news", "update", "training"];
+    const type: AnnouncementType = validTypes.includes(rawType as AnnouncementType)
+      ? (rawType as AnnouncementType)
+      : "news";
+
+    const isPinnedRaw = String(obj.isPinned ?? "").trim().toLowerCase();
+    const isPinned = isPinnedRaw === "true" || isPinnedRaw === "1" || isPinnedRaw === "yes";
+
+    const content = parseJsonOrLines(obj.content);
+    const checklist = parseJsonOrLines(obj.checklist);
+    const relatedModelCodes = parseCommaList(obj.relatedModelCodes);
+
+    items.push({
+      id: String(obj.id || `ann-${idx + 1}`).trim(),
+      type,
+      badgeLabel: String(obj.badgeLabel || "ข่าวสาร").trim(),
+      title,
+      summary: String(obj.summary || title).trim(),
+      content: content.length > 0 ? content : [String(obj.summary || title).trim()],
+      dateLabel: String(obj.dateLabel || "วันนี้").trim(),
+      createdAt: String(obj.createdAt || "").trim() || new Date(0).toISOString(),
+      author: String(obj.author || "ทีมเทคนิค Mazuma").trim(),
+      isPinned,
+      relatedModelCodes: relatedModelCodes.length > 0 ? relatedModelCodes : undefined,
+      checklist: checklist.length > 0 ? checklist : undefined,
+      pdfUrl: String(obj.pdfUrl || "").trim() || undefined,
+      pdfLabel: String(obj.pdfLabel || "").trim() || undefined,
+    });
+  });
+
+  return sortAnnouncementsForDisplay(items);
+}
+
+export function parseTechVideosFromRows(allRows: any[][]): MockTechVideo[] {
+  if (!allRows || allRows.length <= 1) return [];
+  const headers = allRows[0] || [];
+  const rows = allRows.slice(1);
+  const items: MockTechVideo[] = [];
+
+  const validCategories: MockTechVideo["category"][] = [
+    "เครื่องทำน้ำอุ่น-ร้อน",
+    "เครื่องกรองน้ำ",
+    "เทคนิคตรวจเช็ค",
+    "ความปลอดภัย",
+  ];
+  const validVariants: MockTechVideo["thumbnailVariant"][] = [
+    "heater",
+    "filter",
+    "elcb",
+    "pump",
+    "ro",
+    "wiring",
+  ];
+
+  rows.forEach((r, idx) => {
+    const obj = mapRowToObject(headers, r);
+    const title = String(obj.title || "").trim();
+    if (!title) return;
+
+    const rawCat = String(obj.category || "เครื่องทำน้ำอุ่น-ร้อน").trim();
+    const category = validCategories.includes(rawCat as any)
+      ? (rawCat as MockTechVideo["category"])
+      : "เครื่องทำน้ำอุ่น-ร้อน";
+
+    const rawVariant = String(obj.thumbnailVariant || "heater").trim();
+    const thumbnailVariant = validVariants.includes(rawVariant as any)
+      ? (rawVariant as MockTechVideo["thumbnailVariant"])
+      : "heater";
+
+    const duration = String(obj.duration || "05:00").trim();
+    const durationSeconds = Number(obj.durationSeconds) || parseDurationToSeconds(duration);
+
+    let chapters: VideoChapter[] = [];
+    const rawChapters = String(obj.chapters || "").trim();
+    if (rawChapters.startsWith("[")) {
+      try {
+        const parsed = JSON.parse(rawChapters);
+        if (Array.isArray(parsed)) {
+          chapters = parsed.map((c: any) => ({
+            timeLabel: String(c.timeLabel || "00:00"),
+            timeSeconds: Number(c.timeSeconds) || parseDurationToSeconds(String(c.timeLabel || "00:00")),
+            title: String(c.title || ""),
+          })).filter((c: VideoChapter) => c.title);
+        }
+      } catch {}
+    }
+    if (chapters.length === 0) {
+      chapters = [{ timeSeconds: 0, timeLabel: "00:00", title: "เริ่มต้นวิดีโอ" }];
+    }
+
+    const relatedTools = parseCommaList(obj.relatedTools);
+
+    items.push({
+      id: String(obj.id || `vid-${idx + 1}`).trim(),
+      title,
+      description: String(obj.description || title).trim(),
+      category,
+      duration,
+      durationSeconds,
+      viewsLabel: String(obj.viewsLabel || "ใหม่ • 1 ครั้ง").trim(),
+      publishedAt: String(obj.publishedAt || "วันนี้").trim(),
+      createdAt: String(obj.createdAt || "").trim() || new Date(0).toISOString(),
+      instructor: String(obj.instructor || "ทีมช่างเทคนิค Mazuma").trim(),
+      instructorRole: String(obj.instructorRole || "Mazuma Technical Academy").trim(),
+      badgeText: String(obj.badgeText || "").trim() || undefined,
+      thumbnailVariant,
+      accentFrom: String(obj.accentFrom || "#1d4ed8").trim(),
+      accentTo: String(obj.accentTo || "#0ea5e9").trim(),
+      youtubeUrl: String(obj.youtubeUrl || "").trim() || undefined,
+      likes: Number(obj.likes) || 0,
+      relatedTools: relatedTools.length > 0 ? relatedTools : ["มัลติมิเตอร์"],
+      chapters,
+    });
+  });
+
+  return sortVideosForDisplay(items);
 }

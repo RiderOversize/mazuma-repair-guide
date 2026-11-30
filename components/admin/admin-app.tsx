@@ -17,6 +17,7 @@ import {
   Image as ImageIcon,
   MonitorSmartphone,
   Wrench,
+  Megaphone,
 } from "lucide-react"
 
 export type AdminView = 
@@ -26,6 +27,7 @@ export type AdminView =
   | "create"
   | "models"
   | "media"
+  | "portal-content"
   | "users"
   | "settings"
   | "preview"
@@ -36,6 +38,7 @@ import { ModelsManagement } from "./models-management"
 import { GuidesManagement } from "./guides-management"
 import { MasterDataManagement } from "./master-data"
 import { MediaLibrary } from "./media-library"
+import { PortalContentManagement } from "./portal-content-management"
 import { SettingsManagement } from "./settings-management"
 import { TechnicianApp } from "@/components/technician/technician-app"
 import { UserMenu } from "@/components/user-menu"
@@ -54,6 +57,7 @@ const topNavItems = [
 
 const moreItems = [
   { id: "media", label: "คลังสื่อ (Media)", icon: ImageIcon, color: "text-purple-500", bg: "bg-purple-500/10" },
+  { id: "portal-content", label: "ประกาศและวิดีโอเทคนิค", icon: Megaphone, color: "text-blue-500", bg: "bg-blue-500/10" },
   { id: "users", label: "ผู้ใช้งานและสิทธิ์", icon: Users, color: "text-orange-500", bg: "bg-orange-500/10" },
   { id: "settings", label: "ตั้งค่าระบบ", icon: Settings, color: "text-gray-500", bg: "bg-gray-500/10" },
   { id: "preview", label: "ดูหน้าแอปช่าง", icon: MonitorSmartphone, color: "text-pink-500", bg: "bg-pink-500/10" },
@@ -369,6 +373,7 @@ export function AdminApp({
         {(view === "guides" || view === "models") && <GuidesManagement key={`guides-${guidesInitialModelId || 'none'}-${resetKey}`} user={user} initialSearch={guidesSearch} initialModelId={guidesInitialModelId} setGlobalBack={setGlobalBack} />}
         {view === "master-data" && <MasterDataManagement key={resetKey} user={user} initialView={masterDataSubView} setGlobalBack={setGlobalBack} />}
         {view === "media" && <MediaLibrary key={resetKey} user={user} />}
+        {view === "portal-content" && <PortalContentManagement key={resetKey} user={user} />}
         {view === "users" && <UserManagement key={resetKey} user={user} setGlobalBack={setGlobalBack} onLogout={onLogout} onUserUpdate={(updated) => setUser(updated)} />}
         {view === "settings" && <SettingsManagement key={resetKey} user={user} />}
       </div>
@@ -492,6 +497,7 @@ export function AdminApp({
                  view === "master-data" ? "จัดการข้อมูล" :
                  view === "models" ? "จัดการรุ่นสินค้า" :
                  view === "media" ? "คลังสื่อ (Media)" :
+                 view === "portal-content" ? "ประกาศและวิดีโอเทคนิค" :
                  view === "users" ? "ผู้ใช้งานและสิทธิ์" :
                  view === "settings" ? "ตั้งค่าระบบ" : ""}
               </h2>

@@ -88,7 +88,9 @@ export function UserMenu({
         </span>
         <div className="flex flex-col items-start min-w-0">
           <span className="max-w-[5rem] sm:max-w-[8rem] truncate font-bold text-[0.8125rem] leading-tight">{user.name}</span>
-          <span className="text-[0.625rem] text-muted-foreground font-medium">{user.role.toUpperCase()}</span>
+          <span className="mt-0.5 rounded-md bg-primary/10 px-1.5 py-0.2 text-[0.5625rem] text-primary font-bold tracking-wide leading-tight">
+            {user.role.toUpperCase()}
+          </span>
         </div>
         <ChevronDown className="size-4 opacity-50 shrink-0" />
       </button>

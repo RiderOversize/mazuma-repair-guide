@@ -40,7 +40,15 @@ import {
   getSymptoms as _getSymptoms,
   createSymptom as _createSymptom,
   updateSymptom as _updateSymptom,
-  deleteSymptom as _deleteSymptom
+  deleteSymptom as _deleteSymptom,
+  getAnnouncements as _getAnnouncements,
+  createAnnouncement as _createAnnouncement,
+  updateAnnouncement as _updateAnnouncement,
+  deleteAnnouncement as _deleteAnnouncement,
+  getTechVideos as _getTechVideos,
+  createTechVideo as _createTechVideo,
+  updateTechVideo as _updateTechVideo,
+  deleteTechVideo as _deleteTechVideo,
 } from "./sheets-db";
 import type { Category, SubCategory, DeviceModel, ActiveSession, RepairFeedback } from "./types";
 
@@ -93,6 +101,15 @@ export const getRepairStats = _getRepairStats;
 export const logSessionActivity = _logSessionActivity;
 export const getActiveSessions = _getActiveSessions;
 export const getTopModels = _getTopModels;
+
+export const getAnnouncements = _getAnnouncements;
+export const createAnnouncement = _createAnnouncement;
+export const updateAnnouncement = _updateAnnouncement;
+export const deleteAnnouncement = _deleteAnnouncement;
+export const getTechVideos = _getTechVideos;
+export const createTechVideo = _createTechVideo;
+export const updateTechVideo = _updateTechVideo;
+export const deleteTechVideo = _deleteTechVideo;
 
 // ---------------------------------------------------------------------------
 // Preload: Fetch all data in a single batchGet call for faster page loads

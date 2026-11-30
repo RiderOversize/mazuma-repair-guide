@@ -9,8 +9,8 @@ import { QrScannerModal } from "./qr-scanner-modal"
 import { 
   Search, Flame, Droplets, Gauge, ChevronRight, X, Boxes, Moon, Sun, 
   Settings, Type, TextSelect, ShowerHead, Filter, Factory, GlassWater, 
-  Fan, Wind, Cpu, Sparkles, Zap, ArrowUpRight, Activity, Calculator, Scan,
-  AlertTriangle, Stethoscope, History, Star, Clock, CheckCircle2, BookOpen, Layers, ChevronLeft, Bot
+  Fan, Wind, Cpu, Sparkles, Zap, ArrowUpRight, Activity, Calculator, Scan, ScanLine,
+  AlertTriangle, Stethoscope, History, Star, Clock, CheckCircle2, BookOpen, Layers, ChevronLeft, Bot, RefreshCw
 } from "lucide-react"
 import {
   type Category,
@@ -22,6 +22,8 @@ import {
 } from "@/lib/types"
 import { getCategoryTheme, type CategoryTheme, isModelInSubCategory } from "@/lib/category-theme"
 import { DiscontinuedCornerRibbon } from "./discontinued-corner-ribbon"
+import { type MockAnnouncement } from "@/lib/mock-portal-data"
+import { AnnouncementDetailModal, getAnnouncementStyle } from "./announcements-view"
 
 const themeFor = (slugOrName?: string): CategoryTheme => getCategoryTheme(slugOrName)
 
@@ -76,6 +78,13 @@ export const TechnicianHome = forwardRef<TechnicianHomeRef, {
   onSelectDiagnostic?: (categoryId: string) => void
   onSelectGuide?: (guide: Guide, fromQuickDiagnostic?: boolean) => void
   headerRight?: React.ReactNode
+  announcements?: MockAnnouncement[]
+  readAnnouncementIds?: string[]
+  onMarkAnnouncementRead?: (id: string) => void
+  onOpenAnnouncements?: () => void
+  onOpenSettings?: () => void
+  onRefreshData?: () => void
+  refreshing?: boolean
 }>(function TechnicianHome({
   categories,
   models,
@@ -93,6 +102,13 @@ export const TechnicianHome = forwardRef<TechnicianHomeRef, {
   onSelectDiagnostic,
   onSelectGuide,
   headerRight,
+  announcements = [],
+  readAnnouncementIds = [],
+  onMarkAnnouncementRead,
+  onOpenAnnouncements,
+  onOpenSettings,
+  onRefreshData,
+  refreshing = false,
 }, ref) {
   const [query, setQuery] = useState("")
   const [diagnosticQuery, setDiagnosticQuery] = useState("")
@@ -103,6 +119,7 @@ export const TechnicianHome = forwardRef<TechnicianHomeRef, {
   const [recentSearches, setRecentSearches] = useState<string[]>([])
   const [showTools, setShowTools] = useState(false)
   const [showScanner, setShowScanner] = useState(false)
+  const [selectedAnnouncement, setSelectedAnnouncement] = useState<MockAnnouncement | null>(null)
   const [localDiagnosticGroup, setLocalDiagnosticGroup] = useState<DiagnosticGroup | null>(null)
   const selectedDiagnosticGroup = propDiagnosticGroup !== undefined ? propDiagnosticGroup : localDiagnosticGroup
   const setSelectedDiagnosticGroup = (group: DiagnosticGroup | null) => {
@@ -459,66 +476,79 @@ export const TechnicianHome = forwardRef<TechnicianHomeRef, {
 
   return (
     <div className="mx-auto w-full max-w-3xl">
-      {/* Permanently Locked Sticky Header */}
+      {/* Top Header matching Mockup #1: Soft Royal Blue Top Glow + Clean Actions */}
       <div className="sticky top-0 z-30 transition-all w-full">
-        <div className="w-full bg-background/95 backdrop-blur-2xl px-4 border-b border-border/40 shadow-xs pb-3 pt-3.5 sm:pt-4">
-          {/* Top Status & Tool Buttons */}
-          <div className="flex items-center justify-between pb-3 px-0.5">
-            {/* Left side: Tech Tools & App Settings */}
-            <div className="flex items-center gap-1.5">
-              {/* Tech Tools Button */}
+        <div className="relative w-full overflow-hidden bg-background/95 backdrop-blur-2xl px-4 border-b border-border/40 shadow-xs pb-3 pt-3 sm:pt-3.5">
+          {/* Soft Top Blue Gradient Glow */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-blue-600/20 via-sky-400/10 to-transparent dark:from-blue-600/25 dark:via-blue-900/10" />
+
+          {/* Top Action Row (Right-aligned like Mockup #1) */}
+          <div className="relative z-10 flex items-center justify-end gap-1.5 pb-2.5">
+            {/* Tech Tools Quick Calculator */}
+            <button
+              type="button"
+              onClick={() => setShowTools(true)}
+              className="flex size-8 items-center justify-center rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/25 transition-all shadow-2xs active:scale-95"
+              title="เครื่องมือคำนวณช่าง"
+              aria-label="เครื่องมือคำนวณช่าง"
+            >
+              <Calculator className="size-4" />
+            </button>
+
+            {/* Refresh Data Button */}
+            {onRefreshData && (
               <button
-                onClick={() => setShowTools(true)}
-                className="flex items-center gap-1 rounded-full bg-amber-500/10 border border-amber-500/25 px-2.5 py-1 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 transition-all text-[0.6875rem] font-bold shadow-2xs"
-                title="เครื่องมือ & คำนวณช่าง"
-                aria-label="เครื่องมือช่าง"
+                type="button"
+                onClick={onRefreshData}
+                disabled={refreshing}
+                className="flex size-8 items-center justify-center rounded-full bg-card/90 border border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted transition-all shadow-2xs active:scale-95"
+                title="อัปเดตข้อมูลคู่มือล่าสุด"
+                aria-label="อัปเดตข้อมูลคู่มือล่าสุด"
               >
-                <Calculator className="size-3.5 text-amber-600 dark:text-amber-400" />
-                <span>เครื่องมือช่าง</span>
+                <RefreshCw className={cn("size-3.5", refreshing && "animate-spin text-primary")} />
               </button>
-
-              {/* Settings Button */}
-              {mounted && (
-                <button
-                  onClick={() => setShowSettings(true)}
-                  className="flex size-7.5 items-center justify-center rounded-full bg-card border border-border/50 text-muted-foreground hover:text-foreground hover:bg-muted hover:border-primary/40 transition-all shadow-xs"
-                  aria-label="ตั้งค่าแอป"
-                  title="ตั้งค่าแอป"
-                >
-                  <Settings className="size-3.5" />
-                </button>
-              )}
-            </div>
-
-            {/* Right side: Profile & Actions (in normal flow, not floating) */}
-            {headerRight && (
-              <div className="flex items-center gap-1.5">
-                {headerRight}
-              </div>
             )}
+
+            {/* Settings Button */}
+            {mounted && (
+              <button
+                type="button"
+                onClick={() => (onOpenSettings ? onOpenSettings() : setShowSettings(true))}
+                className="flex size-8 items-center justify-center rounded-full bg-card/90 border border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted transition-all shadow-2xs active:scale-95"
+                aria-label="ตั้งค่าแอป"
+                title="ตั้งค่าแอป"
+              >
+                <Settings className="size-4" />
+              </button>
+            )}
+
+            {/* User Profile Pill */}
+            {headerRight && <div className="flex items-center">{headerRight}</div>}
           </div>
 
-          {/* Brand header */}
-          <div className="mb-3 flex items-center justify-between px-0.5">
+          {/* Brand Header */}
+          <div className="relative z-10 mb-3 flex items-center justify-between px-0.5">
             <div className="flex items-center gap-3">
               <div className="relative group">
-                <div className="absolute -inset-0.5 bg-gradient-to-r from-primary to-blue-600 rounded-2xl blur-xs opacity-75 group-hover:opacity-100 transition duration-300"></div>
-                <div className="relative flex size-10.5 items-center justify-center rounded-[14px] bg-gradient-to-br from-primary via-blue-600 to-indigo-700 font-display text-lg font-black text-white shadow-md">
+                <div className="absolute -inset-0.5 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-2xl blur-xs opacity-65 group-hover:opacity-95 transition duration-300" />
+                <div className="relative flex size-11 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 via-blue-600 to-indigo-700 font-display text-xl font-black text-white shadow-md">
                   M
                 </div>
               </div>
               <div className="flex flex-col justify-center">
-                <h1 className="font-display text-xl font-extrabold leading-none tracking-tight bg-gradient-to-r from-foreground via-foreground/90 to-primary bg-clip-text text-transparent pb-0.5">
-                  Mazuma Repair
+                <h1 className="font-display text-[1.35rem] font-extrabold leading-none tracking-tight pb-0.5">
+                  <span className="text-foreground">Mazuma </span>
+                  <span className="text-blue-600 dark:text-blue-400">Repair</span>
                 </h1>
-                <p className="text-[0.6875rem] font-semibold text-muted-foreground/90 tracking-wider uppercase">Technical Service Guide</p>
+                <p className="text-[0.65rem] font-bold text-muted-foreground/90 tracking-wider uppercase">
+                  TECHNICAL SERVICE GUIDE
+                </p>
               </div>
             </div>
           </div>
 
-          {/* Global search */}
-          <div className="relative group">
-            <div className="absolute -inset-0.5 bg-gradient-to-r from-primary/30 via-sky-500/20 to-primary/30 rounded-2xl blur-md opacity-0 group-focus-within:opacity-100 transition-opacity duration-500 -z-10"></div>
+          {/* Elevated Global Search with QR Scanner Button */}
+          <div className="relative z-10 group">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4.5 -translate-y-1/2 text-muted-foreground transition-colors group-focus-within:text-primary" />
             <input
               type="search"
@@ -531,37 +561,46 @@ export const TechnicianHome = forwardRef<TechnicianHomeRef, {
                 }
               }}
               placeholder={mainView === "diagnostics" ? "ค้นหาอาการเสีย เช่น ไม่ร้อน, ไฟดูด, น้ำรั่ว, 1R..." : "ค้นหาชื่อรุ่น หรือรหัสสินค้าด่วน..."}
-              className="w-full rounded-2xl border border-border/60 bg-card/90 backdrop-blur-xl py-2.5 pl-10.5 pr-10 text-sm outline-none shadow-xs transition-all duration-300 focus:bg-background focus:border-primary/40 focus:ring-2 focus:ring-primary/20"
+              className="w-full rounded-2xl border border-border/70 bg-card py-2.5 pl-10.5 pr-18 text-sm outline-none shadow-sm transition-all duration-300 focus:bg-background focus:border-primary/40 focus:ring-2 focus:ring-primary/20"
             />
-            
-            {(mainView === "diagnostics" ? diagnosticQuery : query) && (
-              <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+
+            <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+              {(mainView === "diagnostics" ? diagnosticQuery : query) && (
                 <button
                   type="button"
                   onClick={() => {
                     if (mainView === "diagnostics") setDiagnosticQuery("")
                     else setQuery("")
                   }}
-                  className="flex size-6 items-center justify-center rounded-full bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                  className="flex size-6.5 items-center justify-center rounded-full bg-muted text-muted-foreground hover:text-foreground transition-colors"
                   aria-label="ล้างการค้นหา"
                 >
                   <X className="size-3.5" />
                 </button>
-              </div>
-            )}
+              )}
+              <button
+                type="button"
+                onClick={() => setShowScanner(true)}
+                className="flex size-7.5 items-center justify-center rounded-xl text-foreground/80 hover:bg-muted hover:text-primary transition-colors"
+                aria-label="สแกน QR / บาร์โค้ด"
+                title="สแกน QR / บาร์โค้ด"
+              >
+                <ScanLine className="size-4.5" />
+              </button>
+            </div>
           </div>
 
           {/* Quick Search Shortcut Chips (for Models) */}
           {!query && mainView === "categories" && (
-            <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar no-scrollbar pt-2 pb-1 -mx-1 px-1">
-              <span className="text-[0.625rem] font-semibold text-muted-foreground/70 shrink-0 flex items-center gap-1 mr-0.5">
-                <Zap className="size-3 text-amber-500 fill-amber-500 animate-pulse" /> ค้นหาด่วน:
+            <div className="relative z-10 flex items-center gap-1.5 overflow-x-auto custom-scrollbar no-scrollbar pt-2.5 pb-0.5 -mx-1 px-1">
+              <span className="text-[0.6875rem] font-semibold text-muted-foreground/80 shrink-0 flex items-center gap-1 mr-0.5">
+                <Zap className="size-3.5 text-amber-500 fill-amber-500" /> ค้นหาด่วน:
               </span>
               {quickSearches.map((item) => (
                 <button
                   key={item.label}
                   onClick={() => setQuery(item.query)}
-                  className="shrink-0 rounded-full bg-muted/50 hover:bg-primary/10 border border-border/40 hover:border-primary/30 px-2.5 py-0.5 text-[0.6875rem] font-medium text-muted-foreground hover:text-primary transition-all duration-200 shadow-2xs"
+                  className="shrink-0 rounded-full bg-card hover:bg-primary/10 border border-border/60 hover:border-primary/30 px-2.5 py-0.5 text-[0.6875rem] font-medium text-foreground/80 hover:text-primary transition-all duration-200 shadow-2xs"
                 >
                   {item.label}
                 </button>
@@ -571,9 +610,9 @@ export const TechnicianHome = forwardRef<TechnicianHomeRef, {
 
           {/* Quick Diagnostic Filter Chips (when on Diagnostics Tab) */}
           {mainView === "diagnostics" && (
-            <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar no-scrollbar pt-2 pb-1 -mx-1 px-1">
-              <span className="text-[0.625rem] font-semibold text-muted-foreground/70 shrink-0 flex items-center gap-1 mr-0.5">
-                <Zap className="size-3 text-amber-500 fill-amber-500 animate-pulse" /> ค้นหาด่วน:
+            <div className="relative z-10 flex items-center gap-1.5 overflow-x-auto custom-scrollbar no-scrollbar pt-2.5 pb-0.5 -mx-1 px-1">
+              <span className="text-[0.6875rem] font-semibold text-muted-foreground/80 shrink-0 flex items-center gap-1 mr-0.5">
+                <Zap className="size-3.5 text-amber-500 fill-amber-500" /> ค้นหาด่วน:
               </span>
               {[
                 { label: "ไม่ทำความร้อน", query: "ไม่ทำความร้อน" },
@@ -594,7 +633,7 @@ export const TechnicianHome = forwardRef<TechnicianHomeRef, {
                       "shrink-0 rounded-full border px-2.5 py-0.5 text-[0.6875rem] font-medium transition-all duration-200 shadow-2xs",
                       isActive
                         ? "bg-primary text-primary-foreground border-primary font-bold shadow-xs"
-                        : "bg-muted/50 hover:bg-primary/10 border-border/40 hover:border-primary/30 text-muted-foreground hover:text-primary"
+                        : "bg-card hover:bg-primary/10 border-border/60 hover:border-primary/30 text-muted-foreground hover:text-primary"
                     )}
                   >
                     {chip.label}
@@ -603,71 +642,142 @@ export const TechnicianHome = forwardRef<TechnicianHomeRef, {
               })}
             </div>
           )}
-
-          {/* Main View Mode Selector (Categories | Diagnostics | Favorites | Recents) */}
-          {!query && (
-            <div className="mt-2 pt-2 border-t border-border/40">
-              <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar no-scrollbar pb-0.5 -mx-1 px-1">
-                {[
-                  { id: "categories", label: "หมวดหมู่", icon: Sparkles },
-                  { id: "diagnostics", label: "วินิจฉัยด่วน", icon: Stethoscope },
-                  { id: "favorites", label: `รายการโปรด (${favorites.length})`, icon: Star },
-                  { id: "recents", label: `ดูประวัติ (${recents.length})`, icon: Clock },
-                ].map((tab) => {
-                  const Icon = tab.icon
-                  const isActive = mainView === tab.id
-                  return (
-                    <button
-                      key={tab.id}
-                      onClick={() => {
-                        setMainView(tab.id as any)
-                        onTabChange?.(tab.id as any)
-                      }}
-                      className={cn(
-                        "shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition-all duration-300 shadow-2xs",
-                        isActive
-                          ? "bg-primary text-primary-foreground shadow-md shadow-primary/25 scale-[1.02]"
-                          : "bg-muted/40 hover:bg-card border border-border/40 text-muted-foreground hover:text-foreground"
-                      )}
-                    >
-                      <Icon className={cn("size-3.5", isActive ? "text-primary-foreground" : "text-muted-foreground")} />
-                      <span>{tab.label}</span>
-                    </button>
-                  )
-                })}
-              </div>
-
-              {/* Sub-Filter for Categories view */}
-              {mainView === "categories" && (
-                <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar no-scrollbar pt-2 pb-0.5 -mx-1 px-1">
-                  {filterGroups.map((group) => {
-                    const Icon = group.icon
-                    const isActive = selectedGroup === group.id
-                    return (
-                      <button
-                        key={group.id}
-                        onClick={() => setSelectedGroup(group.id)}
-                        className={cn(
-                          "shrink-0 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold transition-all duration-200",
-                          isActive
-                            ? "bg-foreground text-background shadow-xs font-bold"
-                            : "bg-card/70 hover:bg-card border border-border/50 text-muted-foreground"
-                        )}
-                      >
-                        <Icon className="size-3" />
-                        <span>{group.label}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-              )}
-            </div>
-          )}
         </div>
       </div>
 
       {/* Content Area */}
-      <div className="px-4 pt-4 pb-24 transition-all">
+      <div className="px-4 pt-3.5 pb-24 transition-all">
+        {/* Latest Announcements Section (Mockup #1) */}
+        {!query && mainView === "categories" && announcements.length > 0 && (
+          <div className="mb-4 space-y-2">
+            <div className="flex items-center justify-between px-0.5">
+              <h2 className="font-display text-base font-extrabold text-foreground">
+                ประกาศล่าสุด
+              </h2>
+              {onOpenAnnouncements && (
+                <button
+                  type="button"
+                  onClick={onOpenAnnouncements}
+                  className="text-xs font-bold text-primary hover:underline"
+                >
+                  ดูทั้งหมด
+                </button>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              {announcements.slice(0, 2).map((ann, idx) => {
+                const style = getAnnouncementStyle(ann.type)
+                const AnnIcon = style.icon
+                const isRead = readAnnouncementIds.includes(ann.id)
+
+                return (
+                  <button
+                    key={ann.id}
+                    type="button"
+                    onClick={() => {
+                      onMarkAnnouncementRead?.(ann.id)
+                      setSelectedAnnouncement(ann)
+                    }}
+                    className={cn(
+                      "w-full text-left rounded-2xl border bg-card px-3 py-2.5 shadow-xs hover:shadow-md transition-all active:scale-[0.99] flex items-center gap-3",
+                      style.accentBorder
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-2 shrink-0 text-xs font-bold",
+                        style.pillBg
+                      )}
+                    >
+                      <AnnIcon className="size-3.5" />
+                      <span>{ann.badgeLabel}</span>
+                    </span>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-display text-[13.5px] font-bold text-foreground truncate">
+                          {ann.title}
+                        </p>
+                        {idx === 0 && (
+                          <span className="shrink-0 rounded-lg bg-muted px-2 py-0.5 text-[10.5px] font-semibold text-muted-foreground">
+                            {ann.dateLabel}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11.5px] text-muted-foreground truncate mt-0.5">
+                        {ann.summary}
+                      </p>
+                    </div>
+
+                    {!isRead && (
+                      <span className="size-2 rounded-full bg-rose-500 shrink-0" />
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Main View Mode Selector & Sub-Filters (Mockup #1) */}
+        {!query && (
+          <div className="mb-3.5 space-y-2">
+            <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar no-scrollbar pb-0.5 -mx-1 px-1">
+              {[
+                { id: "categories", label: "หมวดหมู่", icon: Sparkles },
+                { id: "diagnostics", label: "วินิจฉัยด่วน", icon: Stethoscope },
+                { id: "favorites", label: `รายการโปรด (${favorites.length})`, icon: Star },
+                { id: "recents", label: `ดูประวัติ (${recents.length})`, icon: Clock },
+              ].map((tab) => {
+                const Icon = tab.icon
+                const isActive = mainView === tab.id
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => {
+                      setMainView(tab.id as any)
+                      onTabChange?.(tab.id as any)
+                    }}
+                    className={cn(
+                      "shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all duration-200 shadow-2xs",
+                      isActive
+                        ? "bg-primary text-primary-foreground shadow-md shadow-primary/25"
+                        : "bg-card hover:bg-muted/70 border border-border/60 text-foreground/80 hover:text-foreground"
+                    )}
+                  >
+                    <Icon className={cn("size-3.5", isActive ? "text-primary-foreground" : "text-muted-foreground")} />
+                    <span>{tab.label}</span>
+                  </button>
+                )
+              })}
+            </div>
+
+            {mainView === "categories" && (
+              <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar no-scrollbar pb-0.5 -mx-1 px-1">
+                {filterGroups.map((group) => {
+                  const Icon = group.icon
+                  const isActive = selectedGroup === group.id
+                  return (
+                    <button
+                      key={group.id}
+                      onClick={() => setSelectedGroup(group.id)}
+                      className={cn(
+                        "shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[0.71875rem] font-semibold transition-all duration-200",
+                        isActive
+                          ? "bg-foreground text-background shadow-xs font-bold"
+                          : "bg-card hover:bg-muted/70 border border-border/60 text-muted-foreground"
+                      )}
+                    >
+                      <Icon className="size-3" />
+                      <span>{group.label}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        )}
         {/* Search results view */}
         {query.trim() ? (
           <div className="mb-6">
@@ -741,60 +851,49 @@ export const TechnicianHome = forwardRef<TechnicianHomeRef, {
                   type="button"
                   onClick={() => onSelectCategory(cat.id)}
                   className={cn(
-                    "group relative flex items-center justify-between overflow-hidden rounded-2xl border bg-gradient-to-r p-3.5 sm:p-4 text-left backdrop-blur-md transition-all duration-300 ease-out",
-                    "hover:-translate-y-0.5 hover:shadow-md active:scale-[0.99]",
-                    theme.border,
-                    theme.borderHover,
-                    theme.gradient,
-                    theme.bgHover,
-                    "bg-card/70 dark:bg-card/40"
+                    "group relative flex items-center justify-between overflow-hidden rounded-2xl border border-border/60 bg-card p-3 sm:p-3.5 text-left shadow-xs transition-all duration-200 ease-out",
+                    "hover:-translate-y-0.5 hover:shadow-md hover:border-primary/35 active:scale-[0.99]"
                   )}
                 >
-                  {/* Glass sheen highlight on hover */}
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700 pointer-events-none" />
-
-                  {/* Giant Translucent Watermark Icon on the right */}
-                  <div className="absolute -right-2 -bottom-4 pointer-events-none opacity-[0.04] dark:opacity-[0.07] group-hover:opacity-[0.12] group-hover:scale-110 transition-all duration-500 ease-out">
-                    <Icon className="size-24 stroke-[1.2]" />
-                  </div>
-
-                  {/* Left: Icon + Title */}
+                  {/* Left: Solid Gradient Rounded Icon + Full Title */}
                   <div className="relative z-10 flex items-center gap-3.5 min-w-0 pr-2">
-                    <div className={cn("flex size-11 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-105", theme.iconBg)}>
-                      <Icon className="size-5.5 stroke-[1.8]" />
+                    <div
+                      className={cn(
+                        "flex size-11.5 shrink-0 items-center justify-center rounded-2xl transition-transform duration-200 group-hover:scale-105",
+                        theme.solidIconBg
+                      )}
+                    >
+                      <Icon className="size-5.5 stroke-[2]" />
                     </div>
 
                     <div className="min-w-0">
-                      <p className="font-display text-[15px] sm:text-base font-bold leading-snug text-foreground group-hover:text-primary transition-colors truncate">
+                      <p className="font-display text-[15px] sm:text-base font-bold leading-snug text-foreground group-hover:text-primary transition-colors">
                         {cat.name}
                       </p>
                     </div>
                   </div>
 
-                  {/* Right: Model Count & Action button */}
-                  <div className="relative z-10 flex items-center gap-2.5 shrink-0 pl-2">
+                  {/* Right: Model Count Pill & Clean Chevron */}
+                  <div className="relative z-10 flex items-center gap-2 shrink-0 pl-2">
                     <span
                       className={cn(
-                        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold backdrop-blur-xs transition-all duration-300 shadow-2xs",
+                        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold transition-all duration-200",
                         theme.badgeBg,
-                        theme.badgeText,
-                        "group-hover:scale-105"
+                        theme.badgeText
                       )}
                     >
                       <span
                         className={cn(
-                          "size-1.5 rounded-full transition-all",
-                          catModelsCount > 0 ? "bg-current opacity-80" : "bg-muted-foreground/40"
+                          "size-1.5 rounded-full",
+                          catModelsCount > 0 ? "bg-current opacity-85" : "bg-muted-foreground/40"
                         )}
                       />
                       <span>
-                        {catModelsCount} <span className="font-normal opacity-85 text-[11px]">รุ่น</span>
+                        {catModelsCount} <span className="font-medium opacity-90 text-[11px]">รุ่น</span>
                       </span>
                     </span>
 
-                    <div className="flex size-8 items-center justify-center rounded-full bg-background/80 border border-border/50 text-muted-foreground group-hover:bg-primary group-hover:border-primary group-hover:text-primary-foreground transition-all duration-300 shadow-2xs group-hover:translate-x-0.5">
-                      <ChevronRight className="size-4" />
-                    </div>
+                    <ChevronRight className="size-4.5 text-muted-foreground group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
                   </div>
                 </button>
               )
@@ -1289,6 +1388,16 @@ export const TechnicianHome = forwardRef<TechnicianHomeRef, {
             </div>
           </div>
         </div>
+      )}
+      {/* Announcement Detail Modal */}
+      {selectedAnnouncement && (
+        <AnnouncementDetailModal
+          announcement={selectedAnnouncement}
+          isRead={readAnnouncementIds.includes(selectedAnnouncement.id)}
+          onMarkRead={(id) => onMarkAnnouncementRead?.(id)}
+          onClose={() => setSelectedAnnouncement(null)}
+          onSelectModelCode={(code) => setQuery(code)}
+        />
       )}
     </div>
   )

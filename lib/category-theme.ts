@@ -19,6 +19,7 @@ export interface CategoryTheme {
   border: string
   borderHover: string
   iconBg: string
+  solidIconBg: string
   iconColor: string
   badgeBg: string
   badgeText: string
@@ -32,6 +33,7 @@ export const getCategoryTheme = (slugOrName?: string): CategoryTheme => {
   const prefix = code.includes("-") ? code.split("-")[0].trim() : code;
 
   if (prefix === "F1" || lower.includes("น้ำอุ่น") || lower.includes("น้ำร้อน") || lower.includes("หม้อต้ม")) {
+    const isHotWater = lower.includes("น้ำร้อน") && !lower.includes("น้ำอุ่น");
     return {
       icon: ShowerHead,
       gradient: "from-amber-500/15 via-orange-500/5 to-transparent",
@@ -39,9 +41,12 @@ export const getCategoryTheme = (slugOrName?: string): CategoryTheme => {
       border: "border-amber-500/20",
       borderHover: "hover:border-amber-500/40 hover:shadow-amber-500/10",
       iconBg: "bg-gradient-to-br from-amber-500/20 to-orange-500/10 text-amber-500 shadow-md shadow-amber-500/10 ring-1 ring-amber-500/20",
+      solidIconBg: isHotWater
+        ? "bg-gradient-to-br from-orange-400 to-rose-500 text-white shadow-md shadow-orange-500/25"
+        : "bg-gradient-to-br from-amber-400 to-amber-500 text-white shadow-md shadow-amber-500/25",
       iconColor: "text-amber-600 dark:text-amber-400",
-      badgeBg: "bg-amber-500/10 border-amber-500/20",
-      badgeText: "text-amber-700 dark:text-amber-300",
+      badgeBg: isHotWater ? "bg-orange-500/10 border-orange-500/20" : "bg-amber-500/10 border-amber-500/20",
+      badgeText: isHotWater ? "text-orange-700 dark:text-orange-300" : "text-amber-700 dark:text-amber-300",
       accentGlow: "bg-amber-500/15",
       tag: lower.includes("หม้อต้ม") ? "หม้อต้มน้ำร้อน" : "ทำน้ำอุ่น-น้ำร้อน",
     };
@@ -55,6 +60,7 @@ export const getCategoryTheme = (slugOrName?: string): CategoryTheme => {
       border: "border-cyan-500/20",
       borderHover: "hover:border-cyan-500/40 hover:shadow-cyan-500/10",
       iconBg: "bg-gradient-to-br from-cyan-500/20 to-blue-500/10 text-cyan-500 shadow-md shadow-cyan-500/10 ring-1 ring-cyan-500/20",
+      solidIconBg: "bg-gradient-to-br from-cyan-400 to-sky-500 text-white shadow-md shadow-cyan-500/25",
       iconColor: "text-cyan-600 dark:text-cyan-400",
       badgeBg: "bg-cyan-500/10 border-cyan-500/20",
       badgeText: "text-cyan-700 dark:text-cyan-300",
@@ -71,6 +77,7 @@ export const getCategoryTheme = (slugOrName?: string): CategoryTheme => {
       border: "border-indigo-500/20",
       borderHover: "hover:border-indigo-500/40 hover:shadow-indigo-500/10",
       iconBg: "bg-gradient-to-br from-slate-500/20 to-indigo-500/10 text-indigo-500 shadow-md shadow-indigo-500/10 ring-1 ring-indigo-500/20",
+      solidIconBg: "bg-gradient-to-br from-indigo-500 to-slate-700 text-white shadow-md shadow-indigo-500/25",
       iconColor: "text-indigo-600 dark:text-indigo-400",
       badgeBg: "bg-indigo-500/10 border-indigo-500/20",
       badgeText: "text-indigo-700 dark:text-indigo-300",
@@ -87,6 +94,7 @@ export const getCategoryTheme = (slugOrName?: string): CategoryTheme => {
       border: "border-sky-500/20",
       borderHover: "hover:border-sky-500/40 hover:shadow-sky-500/10",
       iconBg: "bg-gradient-to-br from-sky-500/20 to-blue-500/10 text-sky-500 shadow-md shadow-sky-500/10 ring-1 ring-sky-500/20",
+      solidIconBg: "bg-gradient-to-br from-sky-400 to-blue-600 text-white shadow-md shadow-sky-500/25",
       iconColor: "text-sky-600 dark:text-sky-400",
       badgeBg: "bg-sky-500/10 border-sky-500/20",
       badgeText: "text-sky-700 dark:text-sky-300",
@@ -103,6 +111,7 @@ export const getCategoryTheme = (slugOrName?: string): CategoryTheme => {
       border: "border-teal-500/20",
       borderHover: "hover:border-teal-500/40 hover:shadow-teal-500/10",
       iconBg: "bg-gradient-to-br from-teal-500/20 to-emerald-500/10 text-teal-500 shadow-md shadow-teal-500/10 ring-1 ring-teal-500/20",
+      solidIconBg: "bg-gradient-to-br from-teal-400 to-emerald-600 text-white shadow-md shadow-teal-500/25",
       iconColor: "text-teal-600 dark:text-teal-400",
       badgeBg: "bg-teal-500/10 border-teal-500/20",
       badgeText: "text-teal-700 dark:text-teal-300",
@@ -119,6 +128,7 @@ export const getCategoryTheme = (slugOrName?: string): CategoryTheme => {
       border: "border-violet-500/20",
       borderHover: "hover:border-violet-500/40 hover:shadow-violet-500/10",
       iconBg: "bg-gradient-to-br from-violet-500/20 to-purple-500/10 text-violet-500 shadow-md shadow-violet-500/10 ring-1 ring-violet-500/20",
+      solidIconBg: "bg-gradient-to-br from-violet-400 to-purple-600 text-white shadow-md shadow-violet-500/25",
       iconColor: "text-violet-600 dark:text-violet-400",
       badgeBg: "bg-violet-500/10 border-violet-500/20",
       badgeText: "text-violet-700 dark:text-violet-300",
@@ -135,6 +145,7 @@ export const getCategoryTheme = (slugOrName?: string): CategoryTheme => {
       border: "border-blue-500/20",
       borderHover: "hover:border-blue-500/40 hover:shadow-blue-500/10",
       iconBg: "bg-gradient-to-br from-blue-600/20 to-indigo-500/10 text-blue-500 shadow-md shadow-blue-500/10 ring-1 ring-blue-500/20",
+      solidIconBg: "bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-md shadow-blue-500/25",
       iconColor: "text-blue-600 dark:text-blue-400",
       badgeBg: "bg-blue-500/10 border-blue-500/20",
       badgeText: "text-blue-700 dark:text-blue-300",
@@ -151,6 +162,7 @@ export const getCategoryTheme = (slugOrName?: string): CategoryTheme => {
       border: "border-cyan-500/20",
       borderHover: "hover:border-cyan-500/40 hover:shadow-cyan-500/10",
       iconBg: "bg-gradient-to-br from-cyan-600/20 to-teal-500/10 text-cyan-500 shadow-md ring-1 ring-cyan-500/20",
+      solidIconBg: "bg-gradient-to-br from-cyan-500 to-teal-600 text-white shadow-md shadow-cyan-500/25",
       iconColor: "text-cyan-600 dark:text-cyan-400",
       badgeBg: "bg-cyan-500/10 border-cyan-500/20",
       badgeText: "text-cyan-700 dark:text-cyan-300",
@@ -167,6 +179,7 @@ export const getCategoryTheme = (slugOrName?: string): CategoryTheme => {
       border: "border-rose-500/20",
       borderHover: "hover:border-rose-500/40 hover:shadow-rose-500/10",
       iconBg: "bg-gradient-to-br from-rose-500/20 to-red-500/10 text-rose-500 shadow-md ring-1 ring-rose-500/20",
+      solidIconBg: "bg-gradient-to-br from-rose-500 to-red-600 text-white shadow-md shadow-rose-500/25",
       iconColor: "text-rose-600 dark:text-rose-400",
       badgeBg: "bg-rose-500/10 border-rose-500/20",
       badgeText: "text-rose-700 dark:text-rose-300",
@@ -183,6 +196,7 @@ export const getCategoryTheme = (slugOrName?: string): CategoryTheme => {
       border: "border-sky-500/20",
       borderHover: "hover:border-sky-500/40 hover:shadow-sky-500/10",
       iconBg: "bg-gradient-to-br from-sky-500/20 to-indigo-500/10 text-sky-500 shadow-md ring-1 ring-sky-500/20",
+      solidIconBg: "bg-gradient-to-br from-sky-500 to-indigo-600 text-white shadow-md shadow-sky-500/25",
       iconColor: "text-sky-600 dark:text-sky-400",
       badgeBg: "bg-sky-500/10 border-sky-500/20",
       badgeText: "text-sky-700 dark:text-sky-300",
@@ -199,6 +213,7 @@ export const getCategoryTheme = (slugOrName?: string): CategoryTheme => {
       border: "border-fuchsia-500/20",
       borderHover: "hover:border-fuchsia-500/40 hover:shadow-fuchsia-500/10",
       iconBg: "bg-gradient-to-br from-fuchsia-500/20 to-pink-500/10 text-fuchsia-500 shadow-md ring-1 ring-fuchsia-500/20",
+      solidIconBg: "bg-gradient-to-br from-fuchsia-500 to-pink-600 text-white shadow-md shadow-fuchsia-500/25",
       iconColor: "text-fuchsia-600 dark:text-fuchsia-400",
       badgeBg: "bg-fuchsia-500/10 border-fuchsia-500/20",
       badgeText: "text-fuchsia-700 dark:text-fuchsia-300",
@@ -215,6 +230,7 @@ export const getCategoryTheme = (slugOrName?: string): CategoryTheme => {
       border: "border-fuchsia-500/20",
       borderHover: "hover:border-fuchsia-500/40 hover:shadow-fuchsia-500/10",
       iconBg: "bg-gradient-to-br from-fuchsia-500/20 to-purple-500/10 text-fuchsia-500 shadow-md shadow-fuchsia-500/10 ring-1 ring-fuchsia-500/20",
+      solidIconBg: "bg-gradient-to-br from-fuchsia-500 to-purple-600 text-white shadow-md shadow-fuchsia-500/25",
       iconColor: "text-fuchsia-600 dark:text-fuchsia-400",
       badgeBg: "bg-fuchsia-500/10 border-fuchsia-500/20",
       badgeText: "text-fuchsia-700 dark:text-fuchsia-300",
@@ -230,6 +246,7 @@ export const getCategoryTheme = (slugOrName?: string): CategoryTheme => {
     border: "border-border/50",
     borderHover: "hover:border-primary/40 hover:shadow-primary/10",
     iconBg: "bg-gradient-to-br from-primary/20 to-primary/10 text-primary shadow-md ring-1 ring-primary/20",
+    solidIconBg: "bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-md shadow-blue-500/25",
     iconColor: "text-primary",
     badgeBg: "bg-secondary border-border/50",
     badgeText: "text-secondary-foreground",

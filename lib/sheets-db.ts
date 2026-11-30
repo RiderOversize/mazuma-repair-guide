@@ -15,7 +15,13 @@ import {
   parseRepairStatsFromRows,
   parseTopModelsFromRows,
   parseMasterDataMappingsFromRows,
+  parseAnnouncementsFromRows,
+  parseTechVideosFromRows,
 } from "./sheet-parsers";
+import {
+  type MockAnnouncement,
+  type MockTechVideo,
+} from "./portal-types";
 import { deriveCategoriesFromModels, PREFIX_CATEGORY_NAMES, isAllowedModel } from "./category-theme";
 
 // Optional: check if sheet ID is configured
@@ -1118,4 +1124,117 @@ export async function deleteMasterDataMapping(id: string): Promise<void> {
       console.warn("Failed to clear model symptomTypeId:", e);
     }
   }
+}
+
+// ---------------------------------------------------------------------------
+// Announcements (Google Sheets)
+// ---------------------------------------------------------------------------
+function announcementToSheetObj(ann: MockAnnouncement) {
+  return {
+    id: ann.id,
+    type: ann.type,
+    badgeLabel: ann.badgeLabel,
+    title: ann.title,
+    summary: ann.summary,
+    content: JSON.stringify(ann.content || []),
+    dateLabel: ann.dateLabel,
+    createdAt: ann.createdAt || new Date().toISOString(),
+    author: ann.author,
+    isPinned: ann.isPinned ? "TRUE" : "FALSE",
+    relatedModelCodes: (ann.relatedModelCodes || []).join(","),
+    checklist: JSON.stringify(ann.checklist || []),
+    pdfUrl: ann.pdfUrl || "",
+    pdfLabel: ann.pdfLabel || "",
+  };
+}
+
+export async function getAnnouncements(forceFetch: boolean = false): Promise<MockAnnouncement[]> {
+  const allRows = await readSheet(`${SHEETS.ANNOUNCEMENTS}!A1:Z`, forceFetch);
+  return parseAnnouncementsFromRows(allRows);
+}
+
+export async function createAnnouncement(ann: MockAnnouncement): Promise<MockAnnouncement> {
+  const allRows = await readSheet(`${SHEETS.ANNOUNCEMENTS}!A1:Z`, true);
+  const headers = allRows[0] || [];
+  const item: MockAnnouncement = {
+    ...ann,
+    id: ann.id || `ann-${Date.now()}`,
+    createdAt: ann.createdAt || new Date().toISOString(),
+  };
+  await appendRow(`${SHEETS.ANNOUNCEMENTS}!A2:Z`, mapObjectToRow(headers, announcementToSheetObj(item)));
+  return item;
+}
+
+export async function updateAnnouncement(id: string, data: Partial<MockAnnouncement>): Promise<MockAnnouncement> {
+  const all = await getAnnouncements(true);
+  const existing = all.find((a) => a.id === id);
+  if (!existing) throw new Error(`Announcement ${id} not found`);
+  const merged: MockAnnouncement = { ...existing, ...data, id };
+  const allRows = await readSheet(`${SHEETS.ANNOUNCEMENTS}!A1:Z`);
+  const headers = allRows[0] || [];
+  await updateRowById(SHEETS.ANNOUNCEMENTS, id, mapObjectToRow(headers, announcementToSheetObj(merged)));
+  return merged;
+}
+
+export async function deleteAnnouncement(id: string): Promise<void> {
+  await deleteRowById(SHEETS.ANNOUNCEMENTS, id);
+}
+
+// ---------------------------------------------------------------------------
+// Tech Videos (Google Sheets)
+// ---------------------------------------------------------------------------
+function techVideoToSheetObj(vid: MockTechVideo) {
+  return {
+    id: vid.id,
+    title: vid.title,
+    description: vid.description,
+    category: vid.category,
+    duration: vid.duration,
+    durationSeconds: vid.durationSeconds,
+    viewsLabel: vid.viewsLabel,
+    publishedAt: vid.publishedAt,
+    createdAt: vid.createdAt || new Date().toISOString(),
+    instructor: vid.instructor,
+    instructorRole: vid.instructorRole,
+    badgeText: vid.badgeText || "",
+    thumbnailVariant: vid.thumbnailVariant,
+    accentFrom: vid.accentFrom,
+    accentTo: vid.accentTo,
+    youtubeUrl: vid.youtubeUrl || "",
+    likes: vid.likes ?? 0,
+    relatedTools: (vid.relatedTools || []).join(","),
+    chapters: JSON.stringify(vid.chapters || []),
+  };
+}
+
+export async function getTechVideos(forceFetch: boolean = false): Promise<MockTechVideo[]> {
+  const allRows = await readSheet(`${SHEETS.TECH_VIDEOS}!A1:Z`, forceFetch);
+  return parseTechVideosFromRows(allRows);
+}
+
+export async function createTechVideo(vid: MockTechVideo): Promise<MockTechVideo> {
+  const allRows = await readSheet(`${SHEETS.TECH_VIDEOS}!A1:Z`, true);
+  const headers = allRows[0] || [];
+  const item: MockTechVideo = {
+    ...vid,
+    id: vid.id || `vid-${Date.now()}`,
+    createdAt: vid.createdAt || new Date().toISOString(),
+  };
+  await appendRow(`${SHEETS.TECH_VIDEOS}!A2:Z`, mapObjectToRow(headers, techVideoToSheetObj(item)));
+  return item;
+}
+
+export async function updateTechVideo(id: string, data: Partial<MockTechVideo>): Promise<MockTechVideo> {
+  const all = await getTechVideos(true);
+  const existing = all.find((v) => v.id === id);
+  if (!existing) throw new Error(`TechVideo ${id} not found`);
+  const merged: MockTechVideo = { ...existing, ...data, id };
+  const allRows = await readSheet(`${SHEETS.TECH_VIDEOS}!A1:Z`);
+  const headers = allRows[0] || [];
+  await updateRowById(SHEETS.TECH_VIDEOS, id, mapObjectToRow(headers, techVideoToSheetObj(merged)));
+  return merged;
+}
+
+export async function deleteTechVideo(id: string): Promise<void> {
+  await deleteRowById(SHEETS.TECH_VIDEOS, id);
 }

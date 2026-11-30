@@ -13,6 +13,7 @@ export const AVAILABLE_MENUS = [
   { id: "guides", label: "ผูกรุ่นและกลุ่มอาการ" },
   { id: "master-data", label: "จัดการข้อมูล" },
   { id: "media", label: "คลังสื่อ (Media)" },
+  { id: "portal-content", label: "ประกาศและวิดีโอเทคนิค" },
   { id: "users", label: "ผู้ใช้งานและสิทธิ์" },
   { id: "settings", label: "ตั้งค่าระบบ" },
   { id: "preview", label: "ดูหน้าแอปช่าง" },

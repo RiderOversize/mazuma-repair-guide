@@ -16,6 +16,8 @@ export const SHEETS = {
   FEEDBACKS: "Feedbacks",
   MASTERDATA: "MasterData",
   ACTIVITY_LOGS: "ActivityLogs",
+  ANNOUNCEMENTS: "Announcements",
+  TECH_VIDEOS: "TechVideos",
 };
 
 export async function getAuthClient() {
@@ -70,6 +72,8 @@ export async function initSheets() {
     { title: SHEETS.GUIDE_STEPS, headers: ["id", "guideId", "stepNum", "instruction", "videoUrl", "pdfUrl", "title", "mediaUrl", "warning"] },
     { title: SHEETS.FEEDBACKS, headers: ["id", "guideId", "modelId", "userId", "userName", "isSuccess", "stepsViewed", "totalSteps", "timestamp"] },
     { title: SHEETS.ACTIVITY_LOGS, headers: ["id", "action", "resource", "resourceId", "resourceName", "userCode", "userName", "timestamp", "details"] },
+    { title: SHEETS.ANNOUNCEMENTS, headers: ["id", "type", "badgeLabel", "title", "summary", "content", "dateLabel", "createdAt", "author", "isPinned", "relatedModelCodes", "checklist", "pdfUrl", "pdfLabel"] },
+    { title: SHEETS.TECH_VIDEOS, headers: ["id", "title", "description", "category", "duration", "durationSeconds", "viewsLabel", "publishedAt", "createdAt", "instructor", "instructorRole", "badgeText", "thumbnailVariant", "accentFrom", "accentTo", "youtubeUrl", "likes", "relatedTools", "chapters"] },
   ];
 
   const requests: any[] = [];

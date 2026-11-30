@@ -1,13 +1,18 @@
 "use client"
 
 import { useState, useEffect, useRef, useCallback } from "react"
-import { ArrowLeft, Home, ChevronLeft, RefreshCw } from "lucide-react"
+import { ArrowLeft, Home, Bell, PlaySquare, Settings } from "lucide-react"
 import { TechnicianHome, type TechnicianHomeRef, type DiagnosticGroup } from "./technician-home"
 import { SymptomList } from "./symptom-list"
 import { GuideWizard, type GuideWizardHandle } from "./guide-wizard"
 import { UserMenu } from "@/components/user-menu"
 import { SubCategoryList } from "./subcategory-list"
 import { ModelList } from "./model-list"
+import { AnnouncementsView } from "./announcements-view"
+import { TechVideosView } from "./tech-videos-view"
+import { TechSettingsView } from "./tech-settings-view"
+import { TechToolsModal } from "./tech-tools-modal"
+import { usePortalData } from "@/lib/mock-portal-data"
 import { type Category, type DeviceModel, type Guide, type SubCategory, type SymptomType, type Symptom, type MasterDataMapping } from "@/lib/types"
 import { preloadTechnicianData } from "@/lib/data-service"
 import { showToast } from "@/lib/swal"
@@ -16,6 +21,7 @@ import type { AuthUser } from "@/lib/auth"
 import { cn } from "@/lib/utils"
 
 type View = "home" | "subcategories" | "models" | "symptoms" | "guide"
+type BottomTab = "home" | "announcements" | "videos" | "settings"
 
 export function TechnicianApp({
   user,
@@ -35,10 +41,14 @@ export function TechnicianApp({
   onSwitchToAdmin?: () => void
 }) {
   const [view, setView] = useState<View>("home")
+  const [bottomTab, setBottomTab] = useState<BottomTab>("home")
   const [history, setHistory] = useState<View[]>(["home"])
   const [homeTab, setHomeTab] = useState<"categories" | "diagnostics" | "favorites" | "recents">("categories")
   const [selectedDiagnosticGroup, setSelectedDiagnosticGroup] = useState<DiagnosticGroup | null>(null)
   const homeRef = useRef<TechnicianHomeRef | null>(null)
+  const { announcements } = usePortalData()
+  const [readAnnouncementIds, setReadAnnouncementIds] = useState<string[]>([])
+  const [showTechTools, setShowTechTools] = useState(false)
   const [categoryId, setCategoryId] = useState<string | null>(null)
   const [subCategoryId, setSubCategoryId] = useState<string | null>(null)
   const [subCategory, setSubCategory] = useState<SubCategory | null>(null)
@@ -174,12 +184,44 @@ export function TechnicianApp({
     }
   }
 
+  // Load read announcement IDs
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("mazuma_read_announcements")
+      if (saved) setReadAnnouncementIds(JSON.parse(saved))
+    } catch {}
+  }, [])
+
+  const handleMarkAnnouncementRead = useCallback((id: string) => {
+    setReadAnnouncementIds((prev) => {
+      if (prev.includes(id)) return prev
+      const next = [...prev, id]
+      try {
+        localStorage.setItem("mazuma_read_announcements", JSON.stringify(next))
+      } catch {}
+      return next
+    })
+  }, [])
+
+  const handleMarkAllAnnouncementsRead = useCallback(() => {
+    const allIds = announcements.map((a) => a.id)
+    setReadAnnouncementIds(allIds)
+    try {
+      localStorage.setItem("mazuma_read_announcements", JSON.stringify(allIds))
+    } catch {}
+  }, [announcements])
+
+  const unreadAnnouncementsCount = announcements.filter(
+    (a) => !readAnnouncementIds.includes(a.id)
+  ).length
+
   const handleHome = () => {
-    if (view === "guide" && guideWizardRef.current) {
+    if (bottomTab === "home" && view === "guide" && guideWizardRef.current) {
       const intercepted = guideWizardRef.current.requestExit("home")
       if (intercepted) return
     }
 
+    setBottomTab("home")
     setHistory(["home"])
     setView("home")
     setHomeTab("categories")
@@ -242,30 +284,95 @@ export function TechnicianApp({
         </div>
       ) : (
         <>
-          {view === "home" && (
+          {bottomTab === "announcements" && (
+            <AnnouncementsView
+              announcements={announcements}
+              readIds={readAnnouncementIds}
+              onMarkRead={handleMarkAnnouncementRead}
+              onMarkAllRead={handleMarkAllAnnouncementsRead}
+              onSelectModelCode={(code) => {
+                const matched = models.find(
+                  (m) => m.code.toLowerCase() === code.toLowerCase() || m.name.toLowerCase().includes(code.toLowerCase())
+                )
+                if (matched) {
+                  setBottomTab("home")
+                  handleSelectModel(matched)
+                } else {
+                  setBottomTab("home")
+                  setView("home")
+                  showToast(`กำลังเปิดหน้าหลักเพื่อค้นหา ${code}`, "info")
+                }
+              }}
+              headerRight={
+                onLogout && !preview ? (
+                  <UserMenu
+                    user={user}
+                    onLogout={onLogout}
+                    canSwitchToAdmin={canSwitchToAdmin}
+                    onSwitchToAdmin={onSwitchToAdmin}
+                  />
+                ) : undefined
+              }
+            />
+          )}
+
+          {bottomTab === "videos" && (
+            <TechVideosView
+              headerRight={
+                onLogout && !preview ? (
+                  <UserMenu
+                    user={user}
+                    onLogout={onLogout}
+                    canSwitchToAdmin={canSwitchToAdmin}
+                    onSwitchToAdmin={onSwitchToAdmin}
+                  />
+                ) : undefined
+              }
+            />
+          )}
+
+          {bottomTab === "settings" && (
+            <TechSettingsView
+              user={user}
+              onOpenTechTools={() => setShowTechTools(true)}
+              onRefreshData={() => refreshTechnicianData(true, true)}
+              refreshing={refreshing || loading}
+              canSwitchToAdmin={canSwitchToAdmin}
+              onSwitchToAdmin={onSwitchToAdmin}
+              onLogout={onLogout && !preview ? onLogout : undefined}
+              headerRight={
+                onLogout && !preview ? (
+                  <UserMenu
+                    user={user}
+                    onLogout={onLogout}
+                    canSwitchToAdmin={canSwitchToAdmin}
+                    onSwitchToAdmin={onSwitchToAdmin}
+                  />
+                ) : undefined
+              }
+            />
+          )}
+
+          {bottomTab === "home" && view === "home" && (
             <TechnicianHome
               ref={homeRef}
               headerRight={
                 onLogout && !preview ? (
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => refreshTechnicianData(true, true)}
-                      disabled={refreshing || loading}
-                      className="flex size-7.5 items-center justify-center rounded-full bg-card border border-border/50 text-muted-foreground hover:text-foreground hover:bg-muted transition-all shadow-xs active:scale-95"
-                      title="อัปเดตข้อมูลคู่มือล่าสุด"
-                    >
-                      <RefreshCw className={cn("size-3.5", (refreshing || loading) && "animate-spin text-primary")} />
-                    </button>
-                    <UserMenu 
-                      user={user} 
-                      onLogout={onLogout} 
-                      canSwitchToAdmin={canSwitchToAdmin} 
-                      onSwitchToAdmin={onSwitchToAdmin} 
-                    />
-                  </div>
+                  <UserMenu
+                    user={user}
+                    onLogout={onLogout}
+                    canSwitchToAdmin={canSwitchToAdmin}
+                    onSwitchToAdmin={onSwitchToAdmin}
+                  />
                 ) : undefined
               }
+              announcements={announcements}
+              readAnnouncementIds={readAnnouncementIds}
+              onMarkAnnouncementRead={handleMarkAnnouncementRead}
+              onOpenAnnouncements={() => setBottomTab("announcements")}
+              onOpenSettings={() => setBottomTab("settings")}
+              onRefreshData={() => refreshTechnicianData(true, true)}
+              refreshing={refreshing || loading}
               categories={categories}
               models={models}
               symptoms={symptoms}
@@ -313,7 +420,7 @@ export function TechnicianApp({
             />
           )}
 
-          {view === "subcategories" && category && (
+          {bottomTab === "home" && view === "subcategories" && category && (
             <SubCategoryList
               category={category}
               subCategories={subCategories}
@@ -329,7 +436,7 @@ export function TechnicianApp({
             />
           )}
 
-          {view === "models" && category && (
+          {bottomTab === "home" && view === "models" && category && (
             <ModelList
               category={category}
               subCategory={subCategory}
@@ -341,7 +448,7 @@ export function TechnicianApp({
             />
           )}
 
-          {view === "symptoms" && category && (
+          {bottomTab === "home" && view === "symptoms" && category && (
             <SymptomList
               category={category}
               model={model}
@@ -358,7 +465,7 @@ export function TechnicianApp({
             />
           )}
 
-          {view === "guide" && guide && (
+          {bottomTab === "home" && view === "guide" && guide && (
             <GuideWizard
               ref={guideWizardRef}
               guide={guide}
@@ -377,34 +484,85 @@ export function TechnicianApp({
         </>
       )}
 
-      {/* Bottom Navigation for Mobile (Always accessible, with exact Back and Home action) */}
-      <div className="fixed bottom-0 inset-x-0 z-50 border-t border-border/40 bg-card/85 backdrop-blur-2xl pb-safe shadow-[0_-8px_25px_rgba(0,0,0,0.05)]">
-        <div className="flex items-center justify-around px-3 py-1.5 max-w-3xl mx-auto h-15">
+      {showTechTools && <TechToolsModal onClose={() => setShowTechTools(false)} />}
+
+      {/* 4-Tab Bottom Navigation Bar matching Mockup #1 + "คู่มือและเทคนิค" YouTube Video Tab */}
+      <div className="fixed bottom-0 inset-x-0 z-50 border-t border-border/50 bg-card/90 backdrop-blur-2xl pb-safe shadow-[0_-8px_25px_rgba(0,0,0,0.05)]">
+        <div className="grid grid-cols-4 px-2 py-1.5 max-w-3xl mx-auto h-16">
           <button
+            type="button"
             onClick={handleHome}
             className={cn(
-              "relative flex flex-col items-center justify-center gap-1 px-4 py-1 rounded-2xl transition-all duration-300",
-              view === "home" && homeTab === "categories"
-                ? "text-primary font-semibold"
-                : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
+              "relative flex flex-col items-center justify-center gap-1 rounded-2xl transition-all duration-200",
+              bottomTab === "home"
+                ? "text-primary font-bold"
+                : "text-muted-foreground hover:text-foreground"
             )}
           >
-            {view === "home" && homeTab === "categories" && (
-              <span className="absolute -top-1.5 size-1 rounded-full bg-primary animate-pulse" />
-            )}
-            <Home className={cn("size-5.5 transition-transform", view === "home" && homeTab === "categories" ? "scale-110" : "")} strokeWidth={view === "home" && homeTab === "categories" ? 2.5 : 1.8} />
+            <Home
+              className={cn("size-5 transition-transform", bottomTab === "home" && "scale-105")}
+              strokeWidth={bottomTab === "home" ? 2.4 : 1.8}
+            />
             <span className="text-[0.65625rem] tracking-wide">หน้าแรก</span>
           </button>
 
-          {(view !== "home" || homeTab !== "categories" || selectedDiagnosticGroup !== null) && (
-            <button
-              onClick={handleBack}
-              className="flex flex-col items-center justify-center gap-1 px-4 py-1 rounded-2xl text-muted-foreground hover:text-foreground hover:bg-muted/40 transition-all duration-200"
-            >
-              <ChevronLeft className="size-5.5" strokeWidth={1.8} />
-              <span className="text-[0.65625rem] font-medium tracking-wide">ย้อนกลับ</span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setBottomTab("announcements")}
+            className={cn(
+              "relative flex flex-col items-center justify-center gap-1 rounded-2xl transition-all duration-200",
+              bottomTab === "announcements"
+                ? "text-primary font-bold"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <div className="relative">
+              <Bell
+                className={cn("size-5 transition-transform", bottomTab === "announcements" && "scale-105")}
+                strokeWidth={bottomTab === "announcements" ? 2.4 : 1.8}
+              />
+              {unreadAnnouncementsCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-rose-500 ring-2 ring-card" />
+              )}
+            </div>
+            <span className="text-[0.65625rem] tracking-wide">ประกาศ</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setBottomTab("videos")}
+            className={cn(
+              "relative flex flex-col items-center justify-center gap-1 rounded-2xl transition-all duration-200",
+              bottomTab === "videos"
+                ? "text-primary font-bold"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <PlaySquare
+              className={cn("size-5 transition-transform", bottomTab === "videos" && "scale-105")}
+              strokeWidth={bottomTab === "videos" ? 2.4 : 1.8}
+            />
+            <span className="text-[0.65625rem] tracking-wide truncate max-w-full px-1">
+              คู่มือและเทคนิค
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setBottomTab("settings")}
+            className={cn(
+              "relative flex flex-col items-center justify-center gap-1 rounded-2xl transition-all duration-200",
+              bottomTab === "settings"
+                ? "text-primary font-bold"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <Settings
+              className={cn("size-5 transition-transform", bottomTab === "settings" && "scale-105")}
+              strokeWidth={bottomTab === "settings" ? 2.4 : 1.8}
+            />
+            <span className="text-[0.65625rem] tracking-wide">ตั้งค่า</span>
+          </button>
         </div>
       </div>
     </div>
