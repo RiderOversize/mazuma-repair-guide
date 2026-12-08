@@ -259,6 +259,14 @@ export function TechVideosView({ headerRight }: { headerRight?: React.ReactNode 
     setDescExpanded(false)
   }
 
+  const allCategories = useMemo(() => {
+    const base = VIDEO_CATEGORIES.filter((c) => c !== "ทั้งหมด")
+    const extra = Array.from(new Set(videos.map((v) => v.category).filter(Boolean))).filter(
+      (c) => !base.includes(c)
+    )
+    return ["ทั้งหมด", ...base, ...extra]
+  }, [videos])
+
   const filteredVideos = useMemo(() => {
     return videos.filter((v) => {
       if (savedOnly && !savedIds.includes(v.id)) return false
@@ -767,7 +775,7 @@ export function TechVideosView({ headerRight }: { headerRight?: React.ReactNode 
 
         {/* YouTube Category Chips */}
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2.5 pb-0.5">
-          {VIDEO_CATEGORIES.map((cat) => {
+          {allCategories.map((cat) => {
             const active = selectedCategory === cat
             return (
               <button

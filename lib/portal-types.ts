@@ -34,12 +34,13 @@ export type VideoCategory =
   | "เครื่องกรองน้ำ"
   | "เทคนิคตรวจเช็ค"
   | "ความปลอดภัย"
+  | (string & {})
 
 export interface MockTechVideo {
   id: string
   title: string
   description: string
-  category: Exclude<VideoCategory, "ทั้งหมด">
+  category: string
   duration: string
   durationSeconds: number
   viewsLabel: string

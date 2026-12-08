@@ -430,12 +430,6 @@ export function parseTechVideosFromRows(allRows: any[][]): MockTechVideo[] {
   const rows = allRows.slice(1);
   const items: MockTechVideo[] = [];
 
-  const validCategories: MockTechVideo["category"][] = [
-    "เครื่องทำน้ำอุ่น-ร้อน",
-    "เครื่องกรองน้ำ",
-    "เทคนิคตรวจเช็ค",
-    "ความปลอดภัย",
-  ];
   const validVariants: MockTechVideo["thumbnailVariant"][] = [
     "heater",
     "filter",
@@ -450,10 +444,7 @@ export function parseTechVideosFromRows(allRows: any[][]): MockTechVideo[] {
     const title = String(obj.title || "").trim();
     if (!title) return;
 
-    const rawCat = String(obj.category || "เครื่องทำน้ำอุ่น-ร้อน").trim();
-    const category = validCategories.includes(rawCat as any)
-      ? (rawCat as MockTechVideo["category"])
-      : "เครื่องทำน้ำอุ่น-ร้อน";
+    const category = String(obj.category || "").trim() || "เครื่องทำน้ำอุ่น-ร้อน";
 
     const rawVariant = String(obj.thumbnailVariant || "heater").trim();
     const thumbnailVariant = validVariants.includes(rawVariant as any)

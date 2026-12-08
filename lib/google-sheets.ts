@@ -435,8 +435,8 @@ export async function updateRowById(sheetName: string, id: string, updatedValues
   const sheets = await getSheetsClient();
   const spreadsheetId = await getSpreadsheetId();
   
-  // Read rows to find the index
-  const data = await readSheet(`${sheetName}!A:Z`);
+  // Read rows to find the index (always forceFetch so row indices are never stale)
+  const data = await readSheet(`${sheetName}!A:Z`, true);
   const headers = data[0] || [];
   let idIndex = -1;
   if (sheetName === SHEETS.GUIDES) {
@@ -486,7 +486,7 @@ export async function deleteRowById(sheetName: string, id: string) {
   
   if (sheetId === undefined) throw new Error(`Sheet ${sheetName} not found`);
 
-  const data = await readSheet(`${sheetName}!A:Z`);
+  const data = await readSheet(`${sheetName}!A:Z`, true);
   const headers = data[0] || [];
   let idIndex = -1;
   if (sheetName === SHEETS.GUIDES) {

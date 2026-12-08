@@ -1166,11 +1166,29 @@ export async function createAnnouncement(ann: MockAnnouncement): Promise<MockAnn
 }
 
 export async function updateAnnouncement(id: string, data: Partial<MockAnnouncement>): Promise<MockAnnouncement> {
-  const all = await getAnnouncements(true);
+  const allRows = await readSheet(`${SHEETS.ANNOUNCEMENTS}!A1:Z`, true);
+  const all = parseAnnouncementsFromRows(allRows);
   const existing = all.find((a) => a.id === id);
   if (!existing) throw new Error(`Announcement ${id} not found`);
-  const merged: MockAnnouncement = { ...existing, ...data, id };
-  const allRows = await readSheet(`${SHEETS.ANNOUNCEMENTS}!A1:Z`);
+  const merged: MockAnnouncement = {
+    ...existing,
+    ...data,
+    id,
+    relatedModelCodes:
+      data.relatedModelCodes !== undefined
+        ? data.relatedModelCodes.length > 0
+          ? data.relatedModelCodes
+          : undefined
+        : existing.relatedModelCodes,
+    checklist:
+      data.checklist !== undefined
+        ? data.checklist.length > 0
+          ? data.checklist
+          : undefined
+        : existing.checklist,
+    pdfUrl: data.pdfUrl !== undefined ? (data.pdfUrl.trim() || undefined) : existing.pdfUrl,
+    pdfLabel: data.pdfLabel !== undefined ? (data.pdfLabel.trim() || undefined) : existing.pdfLabel,
+  };
   const headers = allRows[0] || [];
   await updateRowById(SHEETS.ANNOUNCEMENTS, id, mapObjectToRow(headers, announcementToSheetObj(merged)));
   return merged;
@@ -1225,11 +1243,17 @@ export async function createTechVideo(vid: MockTechVideo): Promise<MockTechVideo
 }
 
 export async function updateTechVideo(id: string, data: Partial<MockTechVideo>): Promise<MockTechVideo> {
-  const all = await getTechVideos(true);
+  const allRows = await readSheet(`${SHEETS.TECH_VIDEOS}!A1:Z`, true);
+  const all = parseTechVideosFromRows(allRows);
   const existing = all.find((v) => v.id === id);
   if (!existing) throw new Error(`TechVideo ${id} not found`);
-  const merged: MockTechVideo = { ...existing, ...data, id };
-  const allRows = await readSheet(`${SHEETS.TECH_VIDEOS}!A1:Z`);
+  const merged: MockTechVideo = {
+    ...existing,
+    ...data,
+    id,
+    badgeText: data.badgeText !== undefined ? (data.badgeText.trim() || undefined) : existing.badgeText,
+    youtubeUrl: data.youtubeUrl !== undefined ? (data.youtubeUrl.trim() || undefined) : existing.youtubeUrl,
+  };
   const headers = allRows[0] || [];
   await updateRowById(SHEETS.TECH_VIDEOS, id, mapObjectToRow(headers, techVideoToSheetObj(merged)));
   return merged;

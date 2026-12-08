@@ -71,7 +71,7 @@ export function usePortalData() {
     setVideosState(readCachedVideos())
   }, [])
 
-  const fetchFromSheets = useCallback(async (force = false) => {
+  const fetchFromSheets = useCallback(async (force = true) => {
     setLoading(true)
     try {
       const [anns, vids] = await Promise.all([
@@ -104,7 +104,7 @@ export function usePortalData() {
       } catch {}
     }
     syncFromCache()
-    fetchFromSheets(false)
+    fetchFromSheets(true)
     const handleSync = () => syncFromCache()
     window.addEventListener(PORTAL_SYNC_EVENT, handleSync)
     window.addEventListener("storage", handleSync)

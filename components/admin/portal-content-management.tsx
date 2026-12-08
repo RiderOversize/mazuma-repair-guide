@@ -57,11 +57,11 @@ const ANNOUNCEMENT_TYPE_OPTIONS: {
   label: string
   defaultBadge: string
 }[] = [
-  { value: "urgent", label: "ประกาศด่วน", defaultBadge: "ด่วน" },
-  { value: "news", label: "ข่าวสารทั่วไป", defaultBadge: "ข่าวสาร" },
-  { value: "update", label: "อัปเดตมาตรฐาน", defaultBadge: "อัปเดต" },
-  { value: "training", label: "อบรม / คู่มือใหม่", defaultBadge: "อบรม" },
-]
+    { value: "urgent", label: "ประกาศด่วน", defaultBadge: "ด่วน" },
+    { value: "news", label: "ข่าวสารทั่วไป", defaultBadge: "ข่าวสาร" },
+    { value: "update", label: "อัปเดตมาตรฐาน", defaultBadge: "อัปเดต" },
+    { value: "training", label: "อบรม / คู่มือใหม่", defaultBadge: "อบรม" },
+  ]
 
 interface YouTubeLibraryItem {
   id: string
@@ -86,16 +86,17 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
   const [annFilter, setAnnFilter] = useState<"all" | AnnouncementType>("all")
   const [editingAnn, setEditingAnn] = useState<MockAnnouncement | null>(null)
   const [isAnnModalOpen, setIsAnnModalOpen] = useState(false)
+  const [savingAnn, setSavingAnn] = useState(false)
 
   // Announcement form state
   const [annType, setAnnType] = useState<AnnouncementType>("news")
-  const [annBadgeLabel, setAnnBadgeLabel] = useState("ข่าวสาร")
+  const [annBadgeLabel, setAnnBadgeLabel] = useState("")
   const [annTitle, setAnnTitle] = useState("")
   const [annSummary, setAnnSummary] = useState("")
   const [annContentText, setAnnContentText] = useState("")
-  const [annDateLabel, setAnnDateLabel] = useState("วันนี้")
-  const [annAuthor, setAnnAuthor] = useState(user.name || "ฝ่ายวิศวกรรมบริการ Mazuma")
-  const [annIsPinned, setAnnIsPinned] = useState(true)
+  const [annDateLabel, setAnnDateLabel] = useState("")
+  const [annAuthor, setAnnAuthor] = useState("")
+  const [annIsPinned, setAnnIsPinned] = useState(false)
   const [annModelCodesText, setAnnModelCodesText] = useState("")
   const [annChecklist, setAnnChecklist] = useState<string[]>([])
   const [newChecklistItem, setNewChecklistItem] = useState("")
@@ -107,21 +108,26 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
   const [vidCategoryFilter, setVidCategoryFilter] = useState<string>("ทั้งหมด")
   const [editingVid, setEditingVid] = useState<MockTechVideo | null>(null)
   const [isVidModalOpen, setIsVidModalOpen] = useState(false)
+  const [savingVid, setSavingVid] = useState(false)
   const [playingVideoId, setPlayingVideoId] = useState<string | null>(null)
 
   // Video form state
   const [vidTitle, setVidTitle] = useState("")
   const [vidDesc, setVidDesc] = useState("")
-  const [vidCategory, setVidCategory] = useState<MockTechVideo["category"]>("เครื่องทำน้ำอุ่น-ร้อน")
-  const [vidDuration, setVidDuration] = useState("08:30")
-  const [vidInstructor, setVidInstructor] = useState("ทีมช่างเทคนิค Mazuma")
+  const [vidCategory, setVidCategory] = useState<string>("")
+  const [isCustomVidCategory, setIsCustomVidCategory] = useState(false)
+  const [customVidCategory, setCustomVidCategory] = useState("")
+  const [vidDuration, setVidDuration] = useState("")
+  const [vidInstructor, setVidInstructor] = useState("")
   const [vidInstructorRole, setVidInstructorRole] = useState("Mazuma Technical Academy")
-  const [vidBadgeText, setVidBadgeText] = useState("เทคนิคใหม่")
+  const [vidBadgeText, setVidBadgeText] = useState("")
+  const [isCustomVidBadge, setIsCustomVidBadge] = useState(false)
+  const [customVidBadge, setCustomVidBadge] = useState("")
   const [vidPresetIndex, setVidPresetIndex] = useState(0)
   const [vidYoutubeUrl, setVidYoutubeUrl] = useState("")
-  const [vidToolsText, setVidToolsText] = useState("มัลติมิเตอร์, ไขควงเช็คไฟ")
+  const [vidToolsText, setVidToolsText] = useState("")
   const [vidChapters, setVidChapters] = useState<{ timeLabel: string; title: string }[]>([
-    { timeLabel: "00:00", title: "บทนำและการเตรียมเครื่องมือ" },
+    { timeLabel: "", title: "" },
   ])
   const [ytLibrary, setYtLibrary] = useState<YouTubeLibraryItem[]>([])
   const [ytLoading, setYtLoading] = useState(false)
@@ -146,6 +152,22 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
     })
   }, [announcements, annFilter, annSearch])
 
+  const allVideoCategories = useMemo(() => {
+    const base = VIDEO_CATEGORIES.filter((c) => c !== "ทั้งหมด")
+    const extra = Array.from(new Set(videos.map((v) => v.category).filter(Boolean))).filter(
+      (c) => !base.includes(c)
+    )
+    return ["ทั้งหมด", ...base, ...extra]
+  }, [videos])
+
+  const allBadgeOptions = useMemo(() => {
+    const base = ["ใหม่", "ยอดนิยม", "แนะนำ", "สำคัญ", "อัปเดต"]
+    const extra = Array.from(
+      new Set(videos.map((v) => (v.badgeText || "").trim()).filter(Boolean))
+    ).filter((b) => !base.includes(b))
+    return [...base, ...extra]
+  }, [videos])
+
   const filteredVideos = useMemo(() => {
     return videos.filter((v) => {
       if (vidCategoryFilter !== "ทั้งหมด" && v.category !== vidCategoryFilter) return false
@@ -168,13 +190,13 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
   const openCreateAnnouncement = () => {
     setEditingAnn(null)
     setAnnType("urgent")
-    setAnnBadgeLabel("ด่วน")
+    setAnnBadgeLabel("")
     setAnnTitle("")
     setAnnSummary("")
     setAnnContentText("")
-    setAnnDateLabel("วันนี้")
-    setAnnAuthor(user.name || "ฝ่ายวิศวกรรมบริการ Mazuma")
-    setAnnIsPinned(true)
+    setAnnDateLabel("")
+    setAnnAuthor("")
+    setAnnIsPinned(false)
     setAnnModelCodesText("")
     setAnnChecklist([])
     setNewChecklistItem("")
@@ -203,8 +225,14 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
 
   const handleSaveAnnouncement = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!annTitle.trim() || !annSummary.trim()) {
-      showToast("กรุณากรอกหัวข้อและสรุปย่อประกาศ", "warning")
+    if (
+      !annTitle.trim() ||
+      !annSummary.trim() ||
+      !annContentText.trim() ||
+      !annAuthor.trim() ||
+      !annDateLabel.trim()
+    ) {
+      showToast("กรุณากรอกข้อมูลและเพิ่มข้อปฏิบัติให้ครบทุกช่อง", "warning")
       return
     }
 
@@ -229,42 +257,48 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
       createdAt: editingAnn?.createdAt || new Date().toISOString(),
       author: annAuthor.trim() || user.name || "ทีมเทคนิค Mazuma",
       isPinned: annIsPinned,
-      relatedModelCodes: relatedModelCodes.length > 0 ? relatedModelCodes : undefined,
-      checklist: annChecklist.length > 0 ? annChecklist : undefined,
-      pdfUrl: annPdfUrl.trim() || undefined,
-      pdfLabel: annPdfLabel.trim() || undefined,
+      relatedModelCodes,
+      checklist: annChecklist,
+      pdfUrl: annPdfUrl.trim(),
+      pdfLabel: annPdfLabel.trim(),
     }
 
+    setSavingAnn(true)
     try {
       if (editingAnn) {
-        setAnnouncements(announcements.map((a) => (a.id === editingAnn.id ? payload : a)))
+        const saved = await updateAnnouncement(editingAnn.id, payload)
+        setAnnouncements(announcements.map((a) => (a.id === editingAnn.id ? saved : a)))
         setIsAnnModalOpen(false)
-        await updateAnnouncement(editingAnn.id, payload)
         showToast("บันทึกการแก้ไขลง Google Sheets แล้ว", "success")
-        logActivity(user, "update", "guide", payload.title, payload.id, "แก้ไขประกาศช่าง").catch(() => {})
+        logActivity(user, "update", "guide", saved.title, saved.id, "แก้ไขประกาศช่าง").catch(() => { })
       } else {
-        setAnnouncements([payload, ...announcements])
+        const created = await createAnnouncement(payload)
+        setAnnouncements([created, ...announcements])
         setIsAnnModalOpen(false)
-        await createAnnouncement(payload)
         showToast("เพิ่มประกาศลง Google Sheets แล้ว", "success")
-        logActivity(user, "create", "guide", payload.title, payload.id, "เพิ่มประกาศช่างใหม่").catch(() => {})
+        logActivity(user, "create", "guide", created.title, created.id, "เพิ่มประกาศช่างใหม่").catch(() => { })
       }
     } catch (err) {
       console.error("Failed to save announcement to Google Sheets:", err)
       showToast("บันทึกข้อมูลลง Google Sheets ไม่สำเร็จ", "error")
+    } finally {
+      setSavingAnn(false)
     }
   }
 
   const handleTogglePin = async (ann: MockAnnouncement) => {
+    const prevList = announcements
     const nextPinned = !ann.isPinned
     setAnnouncements(
       announcements.map((a) => (a.id === ann.id ? { ...a, isPinned: nextPinned } : a))
     )
     try {
-      await updateAnnouncement(ann.id, { isPinned: nextPinned })
+      const saved = await updateAnnouncement(ann.id, { isPinned: nextPinned })
+      setAnnouncements(prevList.map((a) => (a.id === ann.id ? saved : a)))
       showToast(nextPinned ? "ปักหมุดประกาศขึ้นหน้าแรกแล้ว" : "เลิกปักหมุดประกาศแล้ว", "success")
     } catch (err) {
       console.error("Failed to toggle pin:", err)
+      setAnnouncements(prevList)
       showToast("อัปเดตสถานะปักหมุดไม่สำเร็จ", "error")
     }
   }
@@ -272,13 +306,15 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
   const handleDeleteAnnouncement = async (ann: MockAnnouncement) => {
     const ok = await confirmDelete("ลบประกาศ", `ต้องการลบประกาศ "${ann.title}" ใช่หรือไม่?`)
     if (!ok) return
+    const prevList = announcements
     setAnnouncements(announcements.filter((a) => a.id !== ann.id))
     try {
       await deleteAnnouncement(ann.id)
       showToast("ลบประกาศออกจาก Google Sheets แล้ว", "success")
-      logActivity(user, "delete", "guide", ann.title, ann.id, "ลบประกาศช่าง").catch(() => {})
+      logActivity(user, "delete", "guide", ann.title, ann.id, "ลบประกาศช่าง").catch(() => { })
     } catch (err) {
       console.error("Failed to delete announcement:", err)
+      setAnnouncements(prevList)
       showToast("ลบประกาศไม่สำเร็จ", "error")
     }
   }
@@ -290,18 +326,19 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
     setEditingVid(null)
     setVidTitle("")
     setVidDesc("")
-    setVidCategory("เครื่องทำน้ำอุ่น-ร้อน")
-    setVidDuration("08:30")
-    setVidInstructor(user.name ? `ช่าง${user.name.split(" ")[0]}` : "ทีมช่างเทคนิค Mazuma")
+    setVidCategory("")
+    setIsCustomVidCategory(false)
+    setCustomVidCategory("")
+    setVidDuration("")
+    setVidInstructor("")
     setVidInstructorRole("Mazuma Technical Academy")
-    setVidBadgeText("ใหม่")
+    setVidBadgeText("")
+    setIsCustomVidBadge(false)
+    setCustomVidBadge("")
     setVidPresetIndex(0)
     setVidYoutubeUrl("")
-    setVidToolsText("มัลติมิเตอร์, ไขควงเช็คไฟ")
-    setVidChapters([
-      { timeLabel: "00:00", title: "ตรวจเช็คเบื้องต้นและเตรียมเครื่องมือ" },
-      { timeLabel: "02:00", title: "ขั้นตอนตรวจวัดและแก้ไข" },
-    ])
+    setVidToolsText("")
+    setVidChapters([{ timeLabel: "", title: "" }])
     setShowYtPicker(false)
     setIsVidModalOpen(true)
   }
@@ -311,10 +348,14 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
     setVidTitle(vid.title)
     setVidDesc(vid.description)
     setVidCategory(vid.category)
+    setIsCustomVidCategory(false)
+    setCustomVidCategory("")
     setVidDuration(vid.duration)
     setVidInstructor(vid.instructor)
     setVidInstructorRole(vid.instructorRole)
     setVidBadgeText(vid.badgeText || "")
+    setIsCustomVidBadge(false)
+    setCustomVidBadge("")
     const presetIdx = VIDEO_ACCENT_PRESETS.findIndex((p) => p.variant === vid.thumbnailVariant)
     setVidPresetIndex(presetIdx >= 0 ? presetIdx : 0)
     setVidYoutubeUrl(vid.youtubeUrl || "")
@@ -353,8 +394,20 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
 
   const handleSaveVideo = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!vidTitle.trim()) {
-      showToast("กรุณากรอกชื่อวิดีโอเทคนิค", "warning")
+    const finalCategory = (isCustomVidCategory ? customVidCategory : vidCategory).trim()
+    const finalBadgeText = (isCustomVidBadge ? customVidBadge : vidBadgeText).trim()
+    if (
+      !vidTitle.trim() ||
+      !finalCategory ||
+      !vidDuration.trim() ||
+      !finalBadgeText ||
+      !vidYoutubeUrl.trim() ||
+      !vidDesc.trim() ||
+      !vidInstructor.trim() ||
+      !vidToolsText.trim() ||
+      vidChapters.some((c) => !c.timeLabel.trim() || !c.title.trim())
+    ) {
+      showToast("กรุณากรอกข้อมูลวิดีโอและช่วงเวลาให้ครบทุกช่อง", "warning")
       return
     }
 
@@ -378,7 +431,7 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
       id: editingVid?.id || `vid-${Date.now()}`,
       title: vidTitle.trim(),
       description: vidDesc.trim() || vidTitle.trim(),
-      category: vidCategory,
+      category: finalCategory,
       duration: durationStr,
       durationSeconds: parseDurationToSeconds(durationStr),
       viewsLabel: editingVid?.viewsLabel || "ใหม่ • 1 ครั้ง",
@@ -386,11 +439,11 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
       createdAt: editingVid?.createdAt || new Date().toISOString(),
       instructor: vidInstructor.trim() || "ทีมช่างเทคนิค Mazuma",
       instructorRole: vidInstructorRole.trim() || "Mazuma Technical Academy",
-      badgeText: vidBadgeText.trim() || undefined,
+      badgeText: finalBadgeText,
       thumbnailVariant: preset.variant,
       accentFrom: preset.from,
       accentTo: preset.to,
-      youtubeUrl: vidYoutubeUrl.trim() || undefined,
+      youtubeUrl: vidYoutubeUrl.trim(),
       likes: editingVid?.likes ?? 0,
       relatedTools: tools.length > 0 ? tools : ["มัลติมิเตอร์"],
       chapters:
@@ -399,36 +452,41 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
           : [{ timeSeconds: 0, timeLabel: "00:00", title: "เริ่มต้นวิดีโอ" }],
     }
 
+    setSavingVid(true)
     try {
       if (editingVid) {
-        setVideos(videos.map((v) => (v.id === editingVid.id ? payload : v)))
+        const saved = await updateTechVideo(editingVid.id, payload)
+        setVideos(videos.map((v) => (v.id === editingVid.id ? saved : v)))
         setIsVidModalOpen(false)
-        await updateTechVideo(editingVid.id, payload)
         showToast("แก้ไขวิดีโอเทคนิคลง Google Sheets แล้ว", "success")
-        logActivity(user, "update", "guide", payload.title, payload.id, "แก้ไขวิดีโอเทคนิคช่าง").catch(() => {})
+        logActivity(user, "update", "guide", saved.title, saved.id, "แก้ไขวิดีโอเทคนิคช่าง").catch(() => { })
       } else {
-        setVideos([payload, ...videos])
+        const created = await createTechVideo(payload)
+        setVideos([created, ...videos])
         setIsVidModalOpen(false)
-        await createTechVideo(payload)
         showToast("เพิ่มวิดีโอเทคนิคลง Google Sheets แล้ว", "success")
-        logActivity(user, "create", "guide", payload.title, payload.id, "เพิ่มวิดีโอเทคนิคช่าง").catch(() => {})
+        logActivity(user, "create", "guide", created.title, created.id, "เพิ่มวิดีโอเทคนิคช่าง").catch(() => { })
       }
     } catch (err) {
       console.error("Failed to save tech video:", err)
       showToast("บันทึกวิดีโอลง Google Sheets ไม่สำเร็จ", "error")
+    } finally {
+      setSavingVid(false)
     }
   }
 
   const handleDeleteVideo = async (vid: MockTechVideo) => {
     const ok = await confirmDelete("ลบวิดีโอเทคนิค", `ต้องการลบวิดีโอ "${vid.title}" ใช่หรือไม่?`)
     if (!ok) return
+    const prevList = videos
     setVideos(videos.filter((v) => v.id !== vid.id))
     try {
       await deleteTechVideo(vid.id)
       showToast("ลบวิดีโอออกจาก Google Sheets แล้ว", "success")
-      logActivity(user, "delete", "guide", vid.title, vid.id, "ลบวิดีโอเทคนิคช่าง").catch(() => {})
+      logActivity(user, "delete", "guide", vid.title, vid.id, "ลบวิดีโอเทคนิคช่าง").catch(() => { })
     } catch (err) {
       console.error("Failed to delete tech video:", err)
+      setVideos(prevList)
       showToast("ลบวิดีโอไม่สำเร็จ", "error")
     }
   }
@@ -729,7 +787,7 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
             </div>
 
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-              {VIDEO_CATEGORIES.map((cat) => (
+              {allVideoCategories.map((cat) => (
                 <button
                   key={cat}
                   type="button"
@@ -886,7 +944,6 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
       {/* ===================================================================== */}
       {isAnnModalOpen && (
         <div
-          onClick={() => setIsAnnModalOpen(false)}
           className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4 animate-in fade-in duration-150"
         >
           <div
@@ -960,7 +1017,7 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-foreground">ข้อความป้ายกำกับ</label>
+                  <label className="text-xs font-bold text-foreground">ข้อความป้ายกำกับ (ไม่บังคับ)</label>
                   <input
                     type="text"
                     value={annBadgeLabel}
@@ -996,30 +1053,34 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-foreground">รายละเอียดเนื้อหาประกาศ</label>
+                <label className="text-xs font-bold text-foreground">รายละเอียดเนื้อหาประกาศ *</label>
                 <textarea
                   rows={4}
+                  required
                   value={annContentText}
                   onChange={(e) => setAnnContentText(e.target.value)}
-                  placeholder="พิมพ์รายละเอียดเต็ม (ขึ้นบรรทัดใหม่เพื่อแบ่งย่อหน้า)"
+                  placeholder="เช่น สำหรับงานติดตั้งเครื่องทำน้ำร้อน 6,000W ขึ้นไป... (ขึ้นบรรทัดใหม่เพื่อแบ่งย่อหน้า)"
                   className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-foreground">ผู้ประกาศ / หน่วยงาน</label>
+                  <label className="text-xs font-bold text-foreground">ผู้ประกาศ / หน่วยงาน *</label>
                   <input
                     type="text"
+                    required
                     value={annAuthor}
                     onChange={(e) => setAnnAuthor(e.target.value)}
+                    placeholder="เช่น ฝ่ายวิศวกรรมบริการ Mazuma"
                     className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-foreground">ป้ายเวลา (Date Label)</label>
+                  <label className="text-xs font-bold text-foreground">ป้ายเวลา (Date Label) *</label>
                   <input
                     type="text"
+                    required
                     value={annDateLabel}
                     onChange={(e) => setAnnDateLabel(e.target.value)}
                     placeholder="เช่น วันนี้, 29 พ.ย."
@@ -1032,7 +1093,7 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
               <div className="space-y-2 rounded-2xl border border-border/60 bg-muted/20 p-3.5">
                 <label className="text-xs font-bold text-foreground flex items-center gap-1.5">
                   <ListChecks className="size-4 text-primary" />
-                  ข้อปฏิบัติสำหรับช่าง (Checklist)
+                  ข้อปฏิบัติสำหรับช่าง (Checklist) (ไม่บังคับ)
                 </label>
                 <div className="flex gap-2">
                   <input
@@ -1048,7 +1109,7 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
                         }
                       }
                     }}
-                    placeholder="เพิ่มข้อปฏิบัติแล้วกด +"
+                    placeholder="เช่น วัดแรงดันน้ำก่อนเปิดเครื่อง แล้วกด + เพิ่ม"
                     className="flex-1 rounded-xl border border-border bg-background px-3 py-1.5 text-xs outline-none focus:border-primary"
                   />
                   <button
@@ -1088,7 +1149,7 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-foreground flex items-center gap-1.5">
                   <Tag className="size-3.5 text-primary" />
-                  รหัสสินค้าที่เกี่ยวข้อง (คั่นด้วยลูกน้ำ ,)
+                  รหัสสินค้าที่เกี่ยวข้อง (คั่นด้วยลูกน้ำ ,) (ไม่บังคับ)
                 </label>
                 <input
                   type="text"
@@ -1120,14 +1181,14 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
                   type="url"
                   value={annPdfUrl}
                   onChange={(e) => setAnnPdfUrl(e.target.value)}
-                  placeholder="https://... หรือลิงก์ Google Drive / PDF"
+                  placeholder="เช่น https://drive.google.com/file/d/..."
                   className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
                 />
                 <input
                   type="text"
                   value={annPdfLabel}
                   onChange={(e) => setAnnPdfLabel(e.target.value)}
-                  placeholder="ชื่อปุ่มเอกสาร (ไม่ใส่จะแสดงว่า เปิดเอกสาร PDF แนบ)"
+                  placeholder="เช่น คู่มือตรวจเช็คแรงดันน้ำ.pdf"
                   className="w-full rounded-xl border border-border bg-background px-3 py-1.5 text-xs outline-none focus:border-primary"
                 />
               </div>
@@ -1157,9 +1218,10 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-primary text-primary-foreground px-5 py-2 text-xs font-bold shadow-md shadow-primary/20 hover:bg-primary/95"
+                  disabled={savingAnn}
+                  className="rounded-xl bg-primary text-primary-foreground px-5 py-2 text-xs font-bold shadow-md shadow-primary/20 hover:bg-primary/95 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  {editingAnn ? "บันทึกการแก้ไข" : "สร้างประกาศ"}
+                  {savingAnn ? "กำลังบันทึก..." : editingAnn ? "บันทึกการแก้ไข" : "สร้างประกาศ"}
                 </button>
               </div>
             </form>
@@ -1172,7 +1234,6 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
       {/* ===================================================================== */}
       {isVidModalOpen && (
         <div
-          onClick={() => setIsVidModalOpen(false)}
           className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4 animate-in fade-in duration-150"
         >
           <div
@@ -1207,18 +1268,55 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-foreground">หมวดหมู่วิดีโอ</label>
-                  <select
-                    value={vidCategory}
-                    onChange={(e) => setVidCategory(e.target.value as MockTechVideo["category"])}
-                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
-                  >
-                    {VIDEO_CATEGORIES.filter((c) => c !== "ทั้งหมด").map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
+                  <label className="text-xs font-bold text-foreground">หมวดหมู่วิดีโอ *</label>
+                  {isCustomVidCategory ? (
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        required
+                        autoFocus
+                        value={customVidCategory}
+                        onChange={(e) => setCustomVidCategory(e.target.value)}
+                        placeholder="เช่น ปั๊มน้ำอัตโนมัติ"
+                        className="w-full min-w-0 rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsCustomVidCategory(false)
+                          setCustomVidCategory("")
+                        }}
+                        className="shrink-0 rounded-xl border border-border px-2.5 py-2 text-xs font-bold text-muted-foreground hover:text-foreground"
+                        title="กลับไปเลือกหมวดที่มีอยู่"
+                      >
+                        <X className="size-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <select
+                      required
+                      value={vidCategory}
+                      onChange={(e) => {
+                        if (e.target.value === "__custom__") {
+                          setIsCustomVidCategory(true)
+                          setCustomVidCategory("")
+                        } else {
+                          setVidCategory(e.target.value)
+                        }
+                      }}
+                      className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+                    >
+                      <option value="">-- เลือกหมวดหมู่ --</option>
+                      {allVideoCategories
+                        .filter((c) => c !== "ทั้งหมด")
+                        .map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      <option value="__custom__">+ เพิ่มหมวดใหม่...</option>
+                    </select>
+                  )}
                 </div>
 
                 <div className="space-y-1.5">
@@ -1227,20 +1325,59 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
                     type="text"
                     value={vidDuration}
                     onChange={(e) => setVidDuration(e.target.value)}
-                    placeholder="08:42"
+                    placeholder="เช่น 08:42"
                     className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-foreground">ป้ายมุมปก (ถ้ามี)</label>
-                  <input
-                    type="text"
-                    value={vidBadgeText}
-                    onChange={(e) => setVidBadgeText(e.target.value)}
-                    placeholder="เช่น ยอดนิยม, ใหม่"
-                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
-                  />
+                  <label className="text-xs font-bold text-foreground">ป้ายมุมปก *</label>
+                  {isCustomVidBadge ? (
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        required
+                        autoFocus
+                        value={customVidBadge}
+                        onChange={(e) => setCustomVidBadge(e.target.value)}
+                        placeholder="เช่น เทคนิคพิเศษ"
+                        className="w-full min-w-0 rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsCustomVidBadge(false)
+                          setCustomVidBadge("")
+                        }}
+                        className="shrink-0 rounded-xl border border-border px-2.5 py-2 text-xs font-bold text-muted-foreground hover:text-foreground"
+                        title="กลับไปเลือกป้ายที่มีอยู่"
+                      >
+                        <X className="size-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <select
+                      required
+                      value={vidBadgeText}
+                      onChange={(e) => {
+                        if (e.target.value === "__custom__") {
+                          setIsCustomVidBadge(true)
+                          setCustomVidBadge("")
+                        } else {
+                          setVidBadgeText(e.target.value)
+                        }
+                      }}
+                      className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+                    >
+                      <option value="">-- เลือกป้ายมุมปก --</option>
+                      {allBadgeOptions.map((b) => (
+                        <option key={b} value={b}>
+                          {b}
+                        </option>
+                      ))}
+                      <option value="__custom__">+ เพิ่มป้ายใหม่...</option>
+                    </select>
+                  )}
                 </div>
               </div>
 
@@ -1249,7 +1386,7 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
                 <div className="flex items-center justify-between gap-2">
                   <label className="text-xs font-bold text-foreground flex items-center gap-1.5">
                     <Youtube className="size-4 text-rose-500" />
-                    ลิงก์ YouTube (ไม่บังคับ — เว้นว่างได้เพื่อแสดงเป็นสไลด์บทเรียน)
+                    ลิงก์ YouTube *
                   </label>
                   <button
                     type="button"
@@ -1261,9 +1398,10 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
                 </div>
                 <input
                   type="url"
+                  required
                   value={vidYoutubeUrl}
                   onChange={(e) => setVidYoutubeUrl(e.target.value)}
-                  placeholder="https://www.youtube.com/watch?v=..."
+                  placeholder="เช่น https://www.youtube.com/watch?v=..."
                   className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
                 />
 
@@ -1319,23 +1457,26 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-foreground">คำอธิบายเนื้อหา</label>
+                <label className="text-xs font-bold text-foreground">คำอธิบายเนื้อหา *</label>
                 <textarea
                   rows={3}
+                  required
                   value={vidDesc}
                   onChange={(e) => setVidDesc(e.target.value)}
-                  placeholder="อธิบายขั้นตอนหลักในคลิป..."
+                  placeholder="เช่น อธิบายขั้นตอนการใช้มัลติมิเตอร์วัดค่าความต้านทานฮีตเตอร์และเช็คเทอร์โมสตัท"
                   className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-foreground">ผู้สอน / ช่างผู้บรรยาย</label>
+                  <label className="text-xs font-bold text-foreground">ผู้สอน / ช่างผู้บรรยาย *</label>
                   <input
                     type="text"
+                    required
                     value={vidInstructor}
                     onChange={(e) => setVidInstructor(e.target.value)}
+                    placeholder="เช่น ช่างต้น • Technical Lead"
                     className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
                   />
                 </div>
@@ -1361,7 +1502,7 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
                   type="text"
                   value={vidToolsText}
                   onChange={(e) => setVidToolsText(e.target.value)}
-                  placeholder="เช่น มัลติมิเตอร์, ไขควงเช็คไฟ"
+                  placeholder="เช่น มัลติมิเตอร์, ไขควงเช็คไฟ, ประแจเลื่อน"
                   className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
                 />
               </div>
@@ -1371,12 +1512,12 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-foreground flex items-center gap-1.5">
                     <Clock className="size-4 text-primary" />
-                    ช่วงเวลาในวิดีโอ (Chapters)
+                    ช่วงเวลาในวิดีโอ (Chapters) (ไม่บังคับ)
                   </label>
                   <button
                     type="button"
                     onClick={() =>
-                      setVidChapters([...vidChapters, { timeLabel: "03:00", title: "" }])
+                      setVidChapters([...vidChapters, { timeLabel: "", title: "" }])
                     }
                     className="text-xs font-bold text-primary hover:underline"
                   >
@@ -1388,6 +1529,7 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
                     <div key={idx} className="flex items-center gap-2">
                       <input
                         type="text"
+
                         value={ch.timeLabel}
                         onChange={(e) =>
                           setVidChapters(
@@ -1396,11 +1538,12 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
                             )
                           )
                         }
-                        placeholder="00:00"
+                        placeholder="เช่น 00:00"
                         className="w-20 rounded-xl border border-border bg-background px-2.5 py-1.5 text-xs font-bold text-center outline-none focus:border-primary"
                       />
                       <input
                         type="text"
+
                         value={ch.title}
                         onChange={(e) =>
                           setVidChapters(
@@ -1409,7 +1552,7 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
                             )
                           )
                         }
-                        placeholder="ชื่อขั้นตอนในช่วงเวลานี้"
+                        placeholder="เช่น ตรวจเช็คเบื้องต้นและเตรียมเครื่องมือ"
                         className="flex-1 rounded-xl border border-border bg-background px-3 py-1.5 text-xs outline-none focus:border-primary"
                       />
                       {vidChapters.length > 1 && (
@@ -1438,9 +1581,10 @@ export function PortalContentManagement({ user }: { user: AuthUser }) {
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-primary text-primary-foreground px-5 py-2 text-xs font-bold shadow-md shadow-primary/20 hover:bg-primary/95"
+                  disabled={savingVid}
+                  className="rounded-xl bg-primary text-primary-foreground px-5 py-2 text-xs font-bold shadow-md shadow-primary/20 hover:bg-primary/95 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  {editingVid ? "บันทึกการแก้ไข" : "เพิ่มวิดีโอ"}
+                  {savingVid ? "กำลังบันทึก..." : editingVid ? "บันทึกการแก้ไข" : "เพิ่มวิดีโอ"}
                 </button>
               </div>
             </form>
